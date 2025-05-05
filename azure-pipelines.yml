@@ -1,0 +1,135 @@
+trigger:
+  - master
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: reverse-proxy-service-test
+  - name: dockerRegistry
+    value: "docker.onnexsoft.com"
+  - name: dockerRegistryServiceConnection
+    value: "onnexsoft_registry"
+  - name: imageName
+    value: "reverse-proxy-service"
+  - name: dockerComposeFile
+    value: "docker-compose.yml"
+  - name: tag
+    value: "latest"
+  - name: sshEndpoint
+    value: "onnex_test_server"
+  - name: buildDirectory
+    value: $(Build.SourcesDirectory)
+  - name: dockerDeploymentDirectory
+    value: "/var/www/deployments"
+
+stages:
+  - stage: BuildAndTest
+    displayName: "Run Build and unit test"    
+    jobs:
+      - job: Build
+        displayName: "Build"
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: "sdk"
+              version: "9.x"
+              installationPath: $(Agent.ToolsDirectory)/dotnet
+          - task: DotNetCoreCLI@2
+            displayName: Run Restore
+            inputs:
+              command: "restore"
+              projects: "**/*.csproj"
+          - task: DotNetCoreCLI@2
+            displayName: Run Build
+            inputs:
+              command: "build"
+              projects: "**/*.csproj"
+          - task: DotNetCoreCLI@2
+            displayName: "Run Tests"
+            inputs:
+              command: "test"
+              projects: "**/*Tests.csproj"
+  - stage: BuildDockerImage
+    displayName: "Build and Push Docker Image"
+    dependsOn: BuildAndTest
+    jobs:
+      - job: Build_and_Push
+        steps:
+          - task: Docker@2
+            displayName: "Build"
+            inputs:
+              command: "build"
+              containerRegistry: $(dockerRegistryServiceConnection)
+              repository: $(imageName)
+              dockerfile: "**/dockerfile"
+              buildContext: "."
+              tags: |
+                $(tag)
+              arguments: |
+                --build-arg TOKEN_SIGN_KEY_SECRET=$(TOKEN_SIGN_KEY_SECRET)
+                --build-arg Certificate__Path=$(Certificate__Path)
+          - task: Docker@2
+            displayName: "Push Docker Image"
+            inputs:
+              command: "push"
+              containerRegistry: $(dockerRegistryServiceConnection)
+              repository: $(imageName)
+              tags: |
+                $(tag)
+  - stage: Deploy
+    displayName: "Copy Files and Deploy via SSH"
+    dependsOn: BuildDockerImage
+    jobs:
+      - job: Deploy
+        steps:
+          - task: SSH@0
+            displayName: "Create Directory on Server"
+            inputs:
+              sshEndpoint: "$(sshEndpoint)"
+              runOptions: "inline"
+              inline: "mkdir -p $(dockerDeploymentDirectory)/$(imageName)"
+              readyTimeout: "20000"
+          - task: CopyFilesOverSSH@0
+            displayName: "Copy Files to Server"
+            inputs:
+              sshEndpoint: $(sshEndpoint)
+              sourceFolder: $(Build.SourcesDirectory)
+              contents: $(dockerComposeFile)
+              targetFolder: $(dockerDeploymentDirectory)/$(imageName)
+              cleanTargetFolder: true
+
+          - task: SSH@0
+            inputs:
+              sshEndpoint: "$(sshEndpoint)"
+              runOptions: "inline"
+              inline: |
+                # Change to the deployment directory
+                cd $(dockerDeploymentDirectory)/$(imageName)
+
+                export ConnectionStrings__DefaultConnection="$(ConnectionStrings__DefaultConnection)"
+                export ApplicationInsights__ConnectionString="$(ApplicationInsights__ConnectionString)"
+                export SSOSettings__Issuer="$(SSOSettings__Issuer)"
+                export SSOSettings__Audience="$(SSOSettings__Audience)"
+                export SSOSettings__ClientId="$(SSOSettings__ClientId)"
+                export SSOSettings__ClientSecret="$(SSOSettings__ClientSecret)"
+                export SSOSettings__Scope="$(SSOSettings__Scope)"
+                export ASPNETCORE_ENVIRONMENT="$(ASPNETCORE_ENVIRONMENT)"
+                export TOKEN_SIGN_KEY_SECRET="$(TOKEN_SIGN_KEY_SECRET)"
+                export Certificate__Path="$(Certificate__Path)"
+                export ApplicationInsights__EnableAuthenticationTrackingJavaScript="$(ApplicationInsights__EnableAuthenticationTrackingJavaScript)"
+                export ApplicationInsights__RequestCollectionOptions__TrackExceptions="$(ApplicationInsights__RequestCollectionOptions__TrackExceptions)"
+                export AllowedHosts="$(AllowedHosts)"
+
+
+                # Run Docker Compose commands
+                  echo "Running docker compose pull..."
+                  docker compose pull || { echo 'docker compose pull failed'; exit 1; }
+                  echo "Running docker compose down..."
+                  docker compose down || { echo 'docker compose down failed'; exit 1; }
+                  echo "Running docker compose up -d..."
+                  docker compose up -d || { echo 'docker compose up -d failed'; exit 1; }
+
+                  echo "Docker Compose operations completed successfully."
+
+              readyTimeout: "20000"
