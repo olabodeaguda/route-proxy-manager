@@ -41,7 +41,7 @@ app.MapOpenApi();
 app.UseSwaggerUI(option =>
 {
     option.SwaggerEndpoint("/openapi/v1.json", "Onnex Router API");
-    option.RoutePrefix = string.Empty;
+    option.RoutePrefix = "swagger";
 });
 
 app.UseHttpsRedirection();
