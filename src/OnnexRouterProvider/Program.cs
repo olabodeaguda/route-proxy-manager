@@ -4,17 +4,38 @@ using System.Text.Json.Serialization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using OnnexRouterProvider.Models;
+using System.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
-
+var env = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
+var configuration = builder.Configuration
+    .AddJsonFile($"appsettings.{env}.json", optional: true, reloadOnChange: true)
+    .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+    .AddEnvironmentVariables()
+    .Build();
 builder.Services.AddConfiguration(builder.Configuration);
+builder.Services.AddApplicationInsightsTelemetry();
 
 builder.Services.AddOpenApi();
 
 await builder.Services.RunMigrationAsync();
 var routeconfig = builder.Services.GetRouteConfig();
 builder.Services.AddReverseProxy().LoadFromMemory(routeconfig.routeConfig,routeconfig.clusterConfig);
-builder.Services.AddApplicationInsightsTelemetry();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("CorsPolicy", corsPolicyBuilder => corsPolicyBuilder
+    .WithOrigins((configuration.GetValue<string>("AllowedHosts")?.Split(",")) ?? ["*"])
+           .AllowAnyOrigin()
+                  .AllowAnyMethod()
+                         .AllowAnyHeader());
+});
+
+builder.Logging.AddApplicationInsights(
+        configureTelemetryConfiguration: (config) =>
+            config.ConnectionString = configuration.GetValue<string>("ApplicationInsights:ConnectionString"),
+            configureApplicationInsightsLoggerOptions: (options) => { }
+    );
+
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddControllers()
@@ -45,6 +66,7 @@ app.UseSwaggerUI(option =>
 });
 
 app.UseHttpsRedirection();
+app.UseCors("CorsPolicy");
 
 app.UseAuthorization();
 

@@ -24,7 +24,12 @@ namespace OnnexRouterProvider.Data
                 ClusterName = this.ClusterName,
                 LoadBalancingPolicy = this.LoadBalancingPolicy.ToString(),
                 Destinations = this.Destinations.Select(d => d.ToModel()).ToList(),
-                Id = this.Id
+                Id = this.Id,
+                IsActive = this.IsActive,
+                CreatedDate = this.CreatedDate,
+                CreatedBy = this.CreatedBy,
+                UpdatedDate = this.UpdatedDate,
+                UpdatedBy = this.UpdatedBy
             };
         }
 
