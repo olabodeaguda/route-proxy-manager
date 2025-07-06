@@ -163,7 +163,7 @@ namespace OnnexRouterProvider.Configurations
 
                 var routeConfig = routeService.FetchActiveProxyConfigurationAsync().Result;
 
-                return (routeConfig.routeConfig, routeConfig.clusterConfig);
+                return ([], []); // (routeConfig.routeConfig, routeConfig.clusterConfig);
             }
             catch (Exception ex)
             {
