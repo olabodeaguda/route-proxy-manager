@@ -1,4 +1,5 @@
-﻿using OnnexRouterProvider.Data;
+﻿using Microsoft.EntityFrameworkCore;
+using OnnexRouterProvider.Data;
 using OnnexRouterProvider.Data.Repositories;
 using OnnexRouterProvider.DTOs;
 using OnnexRouterProvider.Exceptions;
@@ -83,8 +84,9 @@ namespace OnnexRouterProvider.Managers
                         x.AuthorizationPolicy.Contains(filter) ||
                         x.Match!.Contains(filter) ||
                         x.CorsPolicy.Contains(filter));
+
                 }
-                return query;
+                return query.Include(_ => _.Cluster);
             }, pageNumber, pageSize);
 
             return Pageable<RouteDTO>.Create(

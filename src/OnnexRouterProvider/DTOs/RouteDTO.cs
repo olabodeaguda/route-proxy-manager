@@ -14,5 +14,6 @@
 
         public string? ClusterName { get; set; }
         public string? PathRemovePrefix { get; set; }
+        public long Id { get; set; } 
     }
 }
