@@ -69,7 +69,8 @@ namespace OnnexRouterProvider.Data
                 TimeoutPolicy = this.TimeoutPolicy,
                 ClusterName = this.Cluster?.ClusterName,
                 PathRemovePrefix = this.Transforms.ContainsKey(PathRemovePrefix) ? this.Transforms[PathRemovePrefix] : null,
-                Id = this.Id
+                Id = this.Id,
+                IsActive = this.IsActive
             };
         }
 

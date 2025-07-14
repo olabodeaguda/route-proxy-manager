@@ -34,6 +34,7 @@ namespace OnnexRouterProvider.Data
                 Health = this.Health,
                 ClusterId = this.ClusterId,
                 Id = this.Id,
+                IsActive = this.IsActive,
             };
         }
 
