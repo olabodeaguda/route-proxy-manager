@@ -25,7 +25,7 @@ variables:
 
 stages:
   - stage: BuildAndTest
-    displayName: "Run Build and unit test"    
+    displayName: "Run Build and unit test"
     jobs:
       - job: Build
         displayName: "Build"
@@ -120,16 +120,40 @@ stages:
                 export ApplicationInsights__EnableAuthenticationTrackingJavaScript="$(ApplicationInsights__EnableAuthenticationTrackingJavaScript)"
                 export ApplicationInsights__RequestCollectionOptions__TrackExceptions="$(ApplicationInsights__RequestCollectionOptions__TrackExceptions)"
                 export AllowedHosts="$(AllowedHosts)"
+                export BaseUrl="$(BaseUrl)"
 
 
-                # Run Docker Compose commands
-                  echo "Running docker compose pull..."
-                  docker compose pull || { echo 'docker compose pull failed'; exit 1; }
-                  echo "Running docker compose down..."
-                  docker compose down || { echo 'docker compose down failed'; exit 1; }
-                  echo "Running docker compose up -d..."
-                  docker compose up -d || { echo 'docker compose up -d failed'; exit 1; }
+                echo "Environment variables set successfully"
 
-                  echo "Docker Compose operations completed successfully."
+                # Check if docker-compose.yml exists
+                if [ ! -f "docker-compose.yml" ]; then
+                  echo "ERROR: docker-compose.yml not found in deployment directory"
+                  exit 1
+                fi
+
+                echo "Docker compose file found. Contents:"
+                cat docker-compose.yml
+
+                # Run Docker Compose commands with output redirection to avoid stderr issues
+                echo "Running docker compose pull..."
+                echo ""
+                docker compose pull 2>&1
+
+                echo "Running docker compose down..."
+                echo ""
+                docker compose down 2>&1
+
+                echo "Running docker compose up -d..."
+                echo ""
+                if ! docker compose up -d 2>&1; then
+                  echo "ERROR: docker compose up -d failed"
+                  docker compose logs 2>&1
+                  exit 1
+                fi
+
+                echo "Docker Compose operations completed successfully."
+                echo ""
+                echo "Container status:"
+                docker compose ps 2>&1
 
               readyTimeout: "20000"
