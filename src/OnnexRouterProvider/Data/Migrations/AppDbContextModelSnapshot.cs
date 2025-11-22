@@ -22,6 +22,79 @@ namespace OnnexRouterProvider.Data.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("OnnexRouterProvider.Data.AuditLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<long>("EntityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("varchar(45)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("NewValue")
+                        .HasColumnType("text");
+
+                    b.Property<string>("OldValue")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("UserAgent")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EntityId");
+
+                    b.HasIndex("EntityType");
+
+                    b.HasIndex("Timestamp");
+
+                    b.ToTable("AuditLogs", (string)null);
+                });
+
             modelBuilder.Entity("OnnexRouterProvider.Data.Cluster", b =>
                 {
                     b.Property<long>("Id")
@@ -116,6 +189,68 @@ namespace OnnexRouterProvider.Data.Migrations
                     b.ToTable("ClusterDestinations");
                 });
 
+            modelBuilder.Entity("OnnexRouterProvider.Data.HealthCheckConfig", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("ActiveHealthCheckIntervalSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ActiveHealthCheckPath")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("ActiveHealthCheckTimeoutSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<long>("ClusterId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ClusterId1")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("CreatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("EnableActiveHealthChecks")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("EnablePassiveHealthChecks")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int>("PassiveHealthCheckUnhealthyThreshold")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PassiveHealthCheckWindowSeconds")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime?>("UpdatedDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClusterId")
+                        .IsUnique();
+
+                    b.HasIndex("ClusterId1")
+                        .IsUnique();
+
+                    b.ToTable("HealthCheckConfigs", (string)null);
+                });
+
             modelBuilder.Entity("OnnexRouterProvider.Data.Route", b =>
                 {
                     b.Property<long>("Id")
@@ -202,6 +337,21 @@ namespace OnnexRouterProvider.Data.Migrations
                     b.Navigation("Cluster");
                 });
 
+            modelBuilder.Entity("OnnexRouterProvider.Data.HealthCheckConfig", b =>
+                {
+                    b.HasOne("OnnexRouterProvider.Data.Cluster", "Cluster")
+                        .WithMany()
+                        .HasForeignKey("ClusterId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("OnnexRouterProvider.Data.Cluster", null)
+                        .WithOne("HealthCheckConfig")
+                        .HasForeignKey("OnnexRouterProvider.Data.HealthCheckConfig", "ClusterId1");
+
+                    b.Navigation("Cluster");
+                });
+
             modelBuilder.Entity("OnnexRouterProvider.Data.Route", b =>
                 {
                     b.HasOne("OnnexRouterProvider.Data.Cluster", "Cluster")
@@ -215,6 +365,8 @@ namespace OnnexRouterProvider.Data.Migrations
             modelBuilder.Entity("OnnexRouterProvider.Data.Cluster", b =>
                 {
                     b.Navigation("Destinations");
+
+                    b.Navigation("HealthCheckConfig");
                 });
 #pragma warning restore 612, 618
         }

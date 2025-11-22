@@ -2,6 +2,7 @@
 using OnnexRouterProvider.Data.Repositories;
 using OnnexRouterProvider.Exceptions;
 using OnnexRouterProvider.Models;
+using OnnexRouterProvider.Services;
 using Yarp.ReverseProxy.Configuration;
 
 namespace OnnexRouterProvider.Managers
@@ -13,7 +14,8 @@ namespace OnnexRouterProvider.Managers
     }
     public class ReverseProxyConfigProviderManager(IServiceProvider serviceProvider,
         IRepository<Data.Route> _routeRepository,
-        ILogger<ReverseProxyConfigProviderManager> _logger) : IReverseProxyConfigProviderManager
+        ILogger<ReverseProxyConfigProviderManager> _logger,
+        IAuditService _auditService) : IReverseProxyConfigProviderManager
     {
         public async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync()
         {
@@ -46,6 +48,10 @@ namespace OnnexRouterProvider.Managers
                 }
 
                 serviceProvider.GetRequiredService<InMemoryConfigProvider>().Update(routeConfig, clusterConfig);
+                
+                await _auditService.LogAsync("ProxyConfiguration", 0, "Sync", null, null, 
+                    $"Synced {routeConfig.Length} routes and {clusterConfig.Length} clusters");
+                
                 return Result.Success();
             }
             catch (Exception ex)

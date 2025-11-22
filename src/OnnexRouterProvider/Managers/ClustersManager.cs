@@ -18,7 +18,8 @@ namespace OnnexRouterProvider.Managers
 
     public class ClustersManager(IRepository<Cluster> _clusterRepository,
         ILogger<ClustersManager> _logger,
-        ICurrentUserContextService _currentUserContextService
+        ICurrentUserContextService _currentUserContextService,
+        IAuditService _auditService
         ) : IClustersManager
     {
 
@@ -32,6 +33,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<ClusterDTO>.Fail(ClusterError.NotFound);
             }
 
+            var oldValue = cluster.ToModel();
             cluster.UpdateStatus(updateStatus, _currentUserContextService.GetUserName());
 
             var result = await _clusterRepository.UpdateAsync(cluster);
@@ -41,6 +43,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<ClusterDTO>.Fail(ClusterError.UpdateFailed);
             }
 
+            await _auditService.LogAsync("Cluster", id, updateStatus ? "Activate" : "Deactivate", oldValue, cluster.ToModel());
             return Result<ClusterDTO>.Success(cluster.ToModel());
         }
 
@@ -63,6 +66,7 @@ namespace OnnexRouterProvider.Managers
                     return Result<ClusterDTO>.Fail(ClusterError.CreateFailed);
                 }
 
+                await _auditService.LogAsync("Cluster", result.Id, "Create", null, result.ToModel());
                 return Result<ClusterDTO>.Success(cluster.ToModel());
             }
             catch (Exception ex)
@@ -113,6 +117,7 @@ namespace OnnexRouterProvider.Managers
                     return Result<ClusterDTO>.Fail(ClusterError.NotFound);
                 }
 
+                var oldValue = cluster.ToModel();
                 cluster.Update(name, loadBalancingType, _currentUserContextService.GetUserName());
                 var existingCluster = await _clusterRepository.UpdateAsync(cluster);
                 if (!existingCluster)
@@ -122,6 +127,7 @@ namespace OnnexRouterProvider.Managers
                 }
 
                 _logger.LogInformation($"Cluster with id {id} updated. Name: {name}, LoadBalancingType: {loadBalancingType}");
+                await _auditService.LogAsync("Cluster", id, "Update", oldValue, cluster.ToModel());
                 return Result<ClusterDTO>.Success(cluster.ToModel());
             }
             catch (Exception ex)

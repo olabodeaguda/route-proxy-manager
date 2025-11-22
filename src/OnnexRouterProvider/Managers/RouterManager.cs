@@ -21,7 +21,8 @@ namespace OnnexRouterProvider.Managers
     public class RouterManager(IRepository<Route> _routeRepository,
         IRepository<Cluster> _clusterRepository, 
         ILogger<RouterManager> _logger,
-        ICurrentUserContextService _currentUserContextService) : IRouterManager
+        ICurrentUserContextService _currentUserContextService,
+        IAuditService _auditService) : IRouterManager
     {
         public async Task<Result<RouteDTO>> ActivateOrDeactivateAsync(long id, bool isActive)
         {
@@ -32,6 +33,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<RouteDTO>.Fail(RouterError.NotFound);
             }
 
+            var oldValue = route.ToModel();
             route.UpdateStatus(isActive, _currentUserContextService.GetUserName());
 
             var result = await _routeRepository.UpdateAsync(route);
@@ -42,6 +44,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<RouteDTO>.Fail(RouterError.UpdateFailed);
             }
 
+            await _auditService.LogAsync("Route", id, isActive ? "Activate" : "Deactivate", oldValue, route.ToModel());
             return Result<RouteDTO>.Success(route.ToModel(), "Route status updated successfully.");
         }
 
@@ -70,6 +73,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<RouteDTO>.Fail(RouterError.CreateFailed);
             }
             _logger.LogInformation("Route with name {routeName} created successfully.", routeName);
+            await _auditService.LogAsync("Route", result.Id, "Create", null, result.ToModel());
             return Result<RouteDTO>.Success(result.ToModel(), "Route created successfully.");
         }
 
@@ -125,6 +129,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<RouteDTO>.Fail(ClusterError.NotFound);
             }
 
+            var oldValue = route.ToModel();
             route.Update(clusterId, routeName, authorizationPolicy, corsPolicy, match, _currentUserContextService.GetUserName(), pathRemovePrefix);
             var result = await _routeRepository.UpdateAsync(route);
 
@@ -134,6 +139,7 @@ namespace OnnexRouterProvider.Managers
                 return Result<RouteDTO>.Fail(RouterError.UpdateFailed);
             }
             _logger.LogInformation("Route with route {routeName} updated successfully.", routeName);
+            await _auditService.LogAsync("Route", id, "Update", oldValue, route.ToModel());
             return Result<RouteDTO>.Success(route.ToModel(), "Route updated successfully.");
         }
     }

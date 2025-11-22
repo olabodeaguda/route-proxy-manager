@@ -17,7 +17,7 @@ namespace OnnexRouterProvider.Managers
     }
 
     public class ClustersDestinationManager(IRepository<ClusterDestination> _clusterDestinationRepository,
-        IRepository<Cluster> _clusterRepository, ILogger<ClustersDestinationManager> _logger, ICurrentUserContextService _currentUserContextService) : IClustersDestinationManager
+        IRepository<Cluster> _clusterRepository, ILogger<ClustersDestinationManager> _logger, ICurrentUserContextService _currentUserContextService, IAuditService _auditService) : IClustersDestinationManager
     {
         public async Task<Result<ClusterDestinationDTO>> ActivateOrDeactivateAsync(long id, bool isActive)
         {
@@ -29,6 +29,7 @@ namespace OnnexRouterProvider.Managers
                     _logger.LogError($"Cluster destination with id {id} not found.");
                     return Result<ClusterDestinationDTO>.Fail(ClusterDestinationError.NotFound);
                 }
+                var oldValue = clusterDestination.ToModel();
                 clusterDestination.UpdateStatus(isActive, _currentUserContextService.GetUserName());
 
                 var result = await _clusterDestinationRepository.UpdateAsync(clusterDestination);
@@ -39,6 +40,7 @@ namespace OnnexRouterProvider.Managers
                     return Result<ClusterDestinationDTO>.Fail(ClusterDestinationError.UpdateFailed);
                 }
 
+                await _auditService.LogAsync("ClusterDestination", id, isActive ? "Activate" : "Deactivate", oldValue, clusterDestination.ToModel());
                 return Result<ClusterDestinationDTO>.Success(clusterDestination.ToModel());
             }
             catch (Exception ex)
@@ -74,6 +76,7 @@ namespace OnnexRouterProvider.Managers
             }
 
             _logger.LogInformation($"Cluster destination with address {address} added successfully.");
+            await _auditService.LogAsync("ClusterDestination", result.Id, "Create", null, result.ToModel());
 
             return Result<ClusterDestinationDTO>.Success(result.ToModel());
         }
@@ -103,6 +106,7 @@ namespace OnnexRouterProvider.Managers
                     return Result<ClusterDestinationDTO>.Fail(ClusterDestinationError.NotFound);
                 }
 
+                var oldValue = clusterDestination.ToModel();
                 clusterDestination.Update(address, host, health, _currentUserContextService.GetUserName());
                 var result = await _clusterDestinationRepository.UpdateAsync(clusterDestination);
 
@@ -111,6 +115,7 @@ namespace OnnexRouterProvider.Managers
                     _logger.LogError($"Failed to update cluster destination with id {id}.");
                     return Result<ClusterDestinationDTO>.Fail(ClusterDestinationError.UpdateFailed);
                 }
+                await _auditService.LogAsync("ClusterDestination", id, "Update", oldValue, clusterDestination.ToModel());
                 return Result<ClusterDestinationDTO>.Success(clusterDestination.ToModel());
             }
             catch (Exception ex)

@@ -9,6 +9,7 @@ namespace OnnexRouterProvider.Data
         public string ClusterName { get; set; } = string.Empty;
         public LoadBalancingEnum? LoadBalancingPolicy { get; set; } = LoadBalancingEnum.RoundRobin;
         public List<ClusterDestination> Destinations { get; set; } = [];
+        public HealthCheckConfig? HealthCheckConfig { get; set; }
 
         public void UpdateStatus(bool updateStatus, string updatedBy)
         {
@@ -55,12 +56,53 @@ namespace OnnexRouterProvider.Data
 
         public ClusterConfig ToClusterConfig()
         {
-            return new ClusterConfig
+            var config = new ClusterConfig
             {
                 ClusterId = this.Id.ToString(),
                 LoadBalancingPolicy = this.LoadBalancingPolicy.ToString(),
-                Destinations = this.Destinations .ToDictionary(_=>_.Id.ToString(), _ => _.ToDestinationConfig())
+                Destinations = this.Destinations.ToDictionary(_ => _.Id.ToString(), _ => _.ToDestinationConfig()),
+                HealthCheck = BuildHealthCheckConfig()
             };
+
+            return config;
+        }
+
+        private Yarp.ReverseProxy.Configuration.HealthCheckConfig? BuildHealthCheckConfig()
+        {
+            if (this.HealthCheckConfig == null)
+                return null;
+
+            var healthCheck = new Yarp.ReverseProxy.Configuration.HealthCheckConfig();
+
+            if (this.HealthCheckConfig.EnableActiveHealthChecks)
+            {
+                healthCheck = healthCheck with
+                {
+                    Active = new ActiveHealthCheckConfig
+                    {
+                        Enabled = true,
+                        Interval = TimeSpan.FromSeconds(this.HealthCheckConfig.ActiveHealthCheckIntervalSeconds),
+                        Timeout = TimeSpan.FromSeconds(this.HealthCheckConfig.ActiveHealthCheckTimeoutSeconds),
+                        Policy = "ConsecutiveFailures",
+                        Path = this.HealthCheckConfig.ActiveHealthCheckPath
+                    }
+                };
+            }
+
+            if (this.HealthCheckConfig.EnablePassiveHealthChecks)
+            {
+                healthCheck = healthCheck with
+                {
+                    Passive = new PassiveHealthCheckConfig
+                    {
+                        Enabled = true,
+                        Policy = "TransportFailureRate",
+                        ReactivationPeriod = TimeSpan.FromSeconds(this.HealthCheckConfig.PassiveHealthCheckWindowSeconds)
+                    }
+                };
+            }
+
+            return healthCheck;
         }
     }
 }

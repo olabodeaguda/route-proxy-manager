@@ -16,6 +16,9 @@ var configuration = builder.Configuration
 builder.Services.AddConfiguration(builder.Configuration);
 builder.Services.AddApplicationInsightsTelemetry();
 
+builder.Services.AddHealthChecks()
+    .AddCheck<ProxyConfigHealthCheck>("proxy-config");
+
 builder.Services.AddOpenApi();
 
 await builder.Services.RunMigrationAsync();
@@ -67,6 +70,8 @@ app.UseSwaggerUI(option =>
 
 app.UseHttpsRedirection();
 app.UseCors("CorsPolicy");
+
+app.MapHealthChecks("/health");
 
 app.UseAuthorization();
 

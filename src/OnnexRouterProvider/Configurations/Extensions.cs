@@ -45,9 +45,13 @@ namespace OnnexRouterProvider.Configurations
             services.AddTransient<IClustersManager, ClustersManager>();
             services.AddTransient<IClustersDestinationManager, ClustersDestinationManager>();
             services.AddTransient<IRouterManager, RouterManager>();
+            services.AddTransient<IHealthCheckManager, HealthCheckManager>();
             services.AddTransient(typeof(IRepository<>), typeof(Repository<>));
             services.AddTransient<ICurrentUserContextService, CurrentUserContextService>();
             services.AddTransient<IReverseProxyConfigProviderManager, ReverseProxyConfigProviderManager>();
+            services.AddSingleton<InMemoryConfigProvider>();
+            services.AddTransient<IAuditService, AuditService>();
+            services.AddHttpContextAccessor();
         }
 
         public static void AppDatabaseConfiguration(this IServiceCollection services, IConfiguration configuration)
@@ -163,7 +167,7 @@ namespace OnnexRouterProvider.Configurations
 
                 var routeConfig = routeService.FetchActiveProxyConfigurationAsync().Result;
 
-                return ([], []); // (routeConfig.routeConfig, routeConfig.clusterConfig);
+                return (routeConfig.routeConfig, routeConfig.clusterConfig);
             }
             catch (Exception ex)
             {
