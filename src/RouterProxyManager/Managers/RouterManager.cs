@@ -104,13 +104,10 @@ namespace RouterProxyManager.Managers
         public async Task<Result<RouteDTO>> GetByIdAsync(long id)
         {
             var route = await routeRepository.GetByIdAsync(id);
-            if (route == null)
-            {
-                logger.LogError("Route with id {id} not found.", id);
-                return Result<RouteDTO>.Fail(RouterError.NotFound);
-            }
+            if (route != null) return Result<RouteDTO>.Success(route.ToModel(), "Route retrieved successfully.");
+            logger.LogError("Route with id {id} not found.", id);
+            return Result<RouteDTO>.Fail(RouterError.NotFound);
 
-            return Result<RouteDTO>.Success(route.ToModel(), "Route retrieved successfully.");
         }
 
         public async Task<Result<RouteDTO>> UpdateAsync(long id, long clusterId, string routeName, string authorizationPolicy, string corsPolicy, string? match, string? pathRemovePrefix)

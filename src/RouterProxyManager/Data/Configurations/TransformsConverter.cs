@@ -3,12 +3,8 @@ using System.Text.Json;
 
 namespace RouterProxyManager.Data.Configurations
 {
-    public class TransformsConverter: ValueConverter<Dictionary<string, string>, string>
-    {
-        public TransformsConverter() : base(
-            v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-            v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ?? new Dictionary<string, string>())
-        {
-        }
-    }
+    public class TransformsConverter() : ValueConverter<Dictionary<string, string>, string>(
+        v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+        v => JsonSerializer.Deserialize<Dictionary<string, string>>(v, (JsonSerializerOptions?)null) ??
+             new Dictionary<string, string>());
 }

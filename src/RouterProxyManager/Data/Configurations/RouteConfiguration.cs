@@ -9,17 +9,6 @@ namespace RouterProxyManager.Data.Configurations
     {
         public void Configure(EntityTypeBuilder<Route> builder)
         {
-            var transformsComparer = new ValueComparer<Dictionary<string, string>>(
-                (left, right) =>
-                    ReferenceEquals(left, right) ||
-                    (left != null && right != null && left.Count == right.Count && !left.Except(right).Any()),
-                value => value == null
-                    ? 0
-                    : value.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
-                value => value == null
-                    ? new Dictionary<string, string>()
-                    : value.ToDictionary(pair => pair.Key, pair => pair.Value));
-
             builder.Property(r => r.RouteName)
             .IsRequired()
             .HasMaxLength(150);
@@ -48,10 +37,20 @@ namespace RouterProxyManager.Data.Configurations
             builder.HasIndex(r => r.RouteName).IsUnique();
             builder.HasIndex(r => r.ClusterId);
 
-            var transformsProperty = builder.Property(r => r.Transforms)
-                .HasConversion<TransformsConverter>();
-
-            transformsProperty.Metadata.SetValueComparer(transformsComparer);
+             var transformsComparer = new ValueComparer<Dictionary<string, string>>(
+                (left, right) =>
+                    ReferenceEquals(left, right) ||
+                    (left != null && right != null && left.Count == right.Count && !left.Except(right).Any()),
+                value => value == null
+                    ? 0
+                    : value!.Aggregate(0, (hash, pair) => HashCode.Combine(hash, pair.Key, pair.Value)),
+                value => value == null
+                    ? new Dictionary<string, string>()
+                    : value.ToDictionary(pair => pair.Key, pair => pair.Value));
+            
+           builder.Property(r => r.Transforms)
+                .HasConversion<TransformsConverter>()
+                .Metadata.SetValueComparer(transformsComparer);
         }
     }
 }

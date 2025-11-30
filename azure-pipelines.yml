@@ -45,12 +45,13 @@ stages:
             inputs:
               command: "build"
               projects: "**/*.csproj"
+              arguments: "--configuration Release"
           - task: DotNetCoreCLI@2
             displayName: "Run Unit Tests"
             inputs:
               command: "test"
               projects: "**/*.Tests.csproj"
-              arguments: "--configuration Release --no-build --logger trx --results-directory $(Agent.TempDirectory)/testResults"
+              arguments: "--configuration Release --no-build"
               publishTestResults: true
               testRunTitle: "RouterProxyManager.Tests"
   - stage: BuildDockerImage

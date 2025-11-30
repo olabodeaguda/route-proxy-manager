@@ -21,42 +21,7 @@ namespace RouterProxyManager.Data
         public Cluster? Cluster { get; set; }
 
         public const string PathRemovePrefix = "PathRemovePrefix";
-        public string TransformsJson { get; set; } = "{}";
-        private Dictionary<string, string>? _transforms;
-
-        [NotMapped]
-        public Dictionary<string, string> Transforms
-        {
-            get
-            {
-                if (_transforms != null)
-                {
-                    return _transforms;
-                }
-
-                if (string.IsNullOrWhiteSpace(TransformsJson))
-                {
-                    _transforms = new Dictionary<string, string>();
-                    return _transforms;
-                }
-
-                try
-                {
-                    _transforms = JsonSerializer.Deserialize<Dictionary<string, string>>(TransformsJson) ?? new Dictionary<string, string>();
-                }
-                catch (JsonException)
-                {
-                    _transforms = new Dictionary<string, string>();
-                }
-
-                return _transforms;
-            }
-            set
-            {
-                _transforms = value ?? new Dictionary<string, string>();
-                TransformsJson = JsonSerializer.Serialize(_transforms);
-            }
-        }
+        public Dictionary<string, string> Transforms { get; init; } = new();
 
         public void Update(long clusterId, string routeName, string authorizationPolicy, string corsPolicy, string? match, string userName, string? pathRemovePrefix)
         {
@@ -78,7 +43,6 @@ namespace RouterProxyManager.Data
             if (!string.IsNullOrEmpty(pathRemovePrefix))
             {
                 Transforms[PathRemovePrefix] = pathRemovePrefix;
-                SyncTransformsJson();
             }
 
             UpdatedBy = userName;
@@ -129,7 +93,6 @@ namespace RouterProxyManager.Data
             if (!string.IsNullOrEmpty(pathRemovePrefix))
             {
                 route.Transforms.Add(PathRemovePrefix, pathRemovePrefix);
-                route.SyncTransformsJson();
             }
 
             return route;
@@ -155,11 +118,6 @@ namespace RouterProxyManager.Data
                 TimeoutPolicy = this.TimeoutPolicy,
                 Transforms = new List<Dictionary<string, string>> { this.Transforms }
             };
-        }
-
-        private void SyncTransformsJson()
-        {
-            TransformsJson = JsonSerializer.Serialize(Transforms);
         }
     }
 }
