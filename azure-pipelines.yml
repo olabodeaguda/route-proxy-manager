@@ -25,7 +25,7 @@ variables:
 
 stages:
   - stage: BuildAndTest
-    displayName: "Run Build and unit test"
+    displayName: "Build and Test"
     jobs:
       - job: Build
         displayName: "Build"
@@ -46,10 +46,13 @@ stages:
               command: "build"
               projects: "**/*.csproj"
           - task: DotNetCoreCLI@2
-            displayName: "Run Tests"
+            displayName: "Run Unit Tests"
             inputs:
               command: "test"
-              projects: "**/*Tests.csproj"
+              projects: "**/*.Tests.csproj"
+              arguments: "--configuration Release --no-build --logger trx --results-directory $(Agent.TempDirectory)/testResults"
+              publishTestResults: true
+              testRunTitle: "RouterProxyManager.Tests"
   - stage: BuildDockerImage
     displayName: "Build and Push Docker Image"
     dependsOn: BuildAndTest

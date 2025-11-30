@@ -1,3 +1,7 @@
-﻿.vs
+.vs
 [Oo]bj
 [Bb]in
+.idea
+OnnexRouter.sln.DotSettings.user
+src/RouterProxyManager/appsettings.Development.json
+.DS_Store
