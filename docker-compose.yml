@@ -35,4 +35,4 @@ services:
 networks:
   onnex-network:
     name: onnex-network
-    external: true
+    driver: bridge
