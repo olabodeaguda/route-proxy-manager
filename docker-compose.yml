@@ -1,5 +1,5 @@
 services:
-  customer-service:
+  reverse-proxy-service:
     image: docker.onnexsoft.com/reverse-proxy-service:latest
     restart: "unless-stopped"
     hostname: reverse-proxy-service
@@ -28,3 +28,11 @@ services:
       SSOSettings__ClientId: ${SSOSettings__ClientId}
       SSOSettings__ClientSecret: ${SSOSettings__ClientSecret}
       SSOSettings__Scope: ${SSOSettings__Scope}
+
+    networks:
+      - onnex-network
+
+networks:
+  onnex-network:
+    name: onnex-network
+    external: true
