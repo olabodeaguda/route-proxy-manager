@@ -24,7 +24,13 @@ builder.Services.AddOpenApi();
 
 await builder.Services.RunMigrationAsync();
 var routeconfig = builder.Services.GetRouteConfig();
-builder.Services.AddReverseProxy().LoadFromMemory(routeconfig.routeConfig, routeconfig.clusterConfig);
+
+builder.Services.AddReverseProxy()
+    .LoadFromMemory(routeconfig.routeConfig, routeconfig.clusterConfig)
+     .ConfigureHttpClient((context, handler) =>
+    {
+        handler.AllowAutoRedirect = true;
+    });
 
 
 builder.Services.AddCors(options =>
