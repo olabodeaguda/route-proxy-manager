@@ -79,12 +79,15 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 var app = builder.Build();
 
-app.MapOpenApi();
-app.UseSwaggerUI(option =>
+if (env == "Development")
 {
-    option.SwaggerEndpoint("/openapi/v1.json", "Onnex Router API");
-    option.RoutePrefix = "swagger";
-});
+    app.MapOpenApi();
+    app.UseSwaggerUI(option =>
+    {
+        option.SwaggerEndpoint("/openapi/v1.json", "Onnex Router API");
+        option.RoutePrefix = "swagger";
+    });
+}
 
 app.UseHttpsRedirection();
 app.UseCors("CorsPolicy");
