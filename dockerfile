@@ -15,8 +15,8 @@ ENV TOKEN_SIGN_KEY_SECRET=$TOKEN_SIGN_KEY_SECRET
 # Combine key and certificate into a .pfx file
 RUN openssl pkcs12 -export -out /app/certificate.pfx -inkey /app/certificate.key -in /app/certificate.crt -passout pass:$TOKEN_SIGN_KEY_SECRET
 
-# Optionally, you can remove the individual key and certificate files if needed
-RUN rm /app/certificate.key /app/certificate.crt
+# Remove the private key but keep the certificate for installation in the final image
+RUN rm /app/certificate.key
 
 WORKDIR /src
 
@@ -37,6 +37,8 @@ ENV Certificate__Path=$Certificate__Path
 
 COPY --from=publish /app/publish .
 COPY --from=build /app/certificate.pfx /app/$Certificate__Path
+COPY --from=build /app/certificate.crt /usr/local/share/ca-certificates/onnex.crt
+RUN update-ca-certificates
 
 
 
