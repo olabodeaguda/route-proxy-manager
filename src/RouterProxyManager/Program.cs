@@ -29,7 +29,7 @@ builder.Services.AddReverseProxy()
     .LoadFromMemory(routeconfig.routeConfig, routeconfig.clusterConfig)
      .ConfigureHttpClient((context, handler) =>
     {
-        handler.AllowAutoRedirect = true;
+        handler.SslOptions.RemoteCertificateValidationCallback = static (_, _, _, _) => true;
     });
 
 
