@@ -88,7 +88,7 @@ namespace RouterProxyManager.Managers
             if (clusters == null || !clusters.Any())
             {
                 _logger.LogError($"No cluster destinations found for cluster with id {clusterId}.");
-                return Result<List<ClusterDestinationDTO>>.Fail(ClusterDestinationError.NotFound);
+                return Result<List<ClusterDestinationDTO>>.Success(new List<ClusterDestinationDTO>());
             }
 
             var clusterDestinations = clusters.Select(c => c.ToModel()).ToList();
