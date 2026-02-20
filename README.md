@@ -17,8 +17,8 @@ Key features:
 ## Getting Started
 
 ### Prerequisites
-- .NET 9.0 SDK
-- SQL Server or another EF Core supported database
+- .NET 10.0 SDK
+- PostgreSQL (or another EF Core supported database)
 - Docker (optional, for containerized deployment)
 
 ### Installation
@@ -40,7 +40,7 @@ Key features:
 
 4. Run the application:
    ```bash
-   dotnet run --project src/RouterProxyManager/RouterProxyManager.csproj
+   dotnet run --project src/RouterProxyManager.csproj
    ```
 
 The application will start on `https://localhost:7054` (or `http://localhost:5219`).
@@ -72,7 +72,7 @@ A `docker-compose.yml` and `Dockerfile` are provided for containerized deploymen
 
 - **Backend**: ASP.NET Core Web API
 - **Reverse Proxy**: YARP
-- **Database**: Entity Framework Core with SQL Server
+- **Database**: Entity Framework Core with PostgreSQL
 - **Authentication**: JWT Bearer tokens (configurable)
 - **CI/CD**: Azure Pipelines (see `azure-pipelines.yml`)
 

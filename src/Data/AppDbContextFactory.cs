@@ -9,11 +9,8 @@ namespace RouterProxyManager.Data
         {
             var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
             
-            // Use SQLite for design-time migrations to avoid connection issues
-            optionsBuilder.UseMySql(
-                "Server=localhost;Database=design_time_db;",
-                new MySqlServerVersion(new Version(8, 0, 21))
-            );
+            // Use PostgreSQL for design-time migrations.
+            optionsBuilder.UseNpgsql("Host=localhost;Database=design_time_db;Username=postgres;Password=postgres");
 
             return new AppDbContext(optionsBuilder.Options);
         }

@@ -3,5 +3,5 @@
 [Bb]in
 .idea
 OnnexRouter.sln.DotSettings.user
-src/RouterProxyManager/appsettings.Development.json
+src/appsettings.Development.json
 .DS_Store

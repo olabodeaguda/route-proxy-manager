@@ -53,10 +53,9 @@ namespace RouterProxyManager.Configurations
         private static void AppDatabaseConfiguration(this IServiceCollection services, IConfiguration configuration)
         {
             var connectionString = configuration.GetValue<string>("ConnectionStrings:DefaultConnection")!;
-            var serverVersion = ServerVersion.AutoDetect(connectionString);
             services.AddDbContextPool<AppDbContext>((optionsBuilder) =>
             {
-                optionsBuilder.UseMySql(connectionString, serverVersion)
+                optionsBuilder.UseNpgsql(connectionString)
                   .EnableDetailedErrors();
             });
         }
