@@ -13,7 +13,7 @@ namespace RouterProxyManager.Configurations
                 
                 if (routeConfig.Length == 0 && clusterConfig.Length == 0)
                 {
-                    return HealthCheckResult.Degraded("No active routes or clusters configured");
+                    return HealthCheckResult.Healthy("No active routes or clusters configured");
                 }
 
                 var data = new Dictionary<string, object>
