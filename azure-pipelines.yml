@@ -7,7 +7,7 @@ pool:
 variables:
   - group: router-proxy-manager-prod
   - name: sshEndpoint
-    value: "router_proxy_server"
+    value: "onnex_test_server"
   - name: buildDirectory
     value: $(Build.SourcesDirectory)
   - name: deploymentDirectory
