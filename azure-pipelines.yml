@@ -20,7 +20,7 @@ variables:
   - name: latestTag
     value: "latest"
   - name: sshEndpoint
-    value: "onnex_test_server"
+    value: "onnex_server"
   - name: buildDirectory
     value: $(Build.SourcesDirectory)
   - name: dockerDeploymentDirectory
