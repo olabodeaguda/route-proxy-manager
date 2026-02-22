@@ -1,6 +1,14 @@
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
+
+# Install Kerberos and curl for health checks
+RUN apt-get update && apt-get install -y \
+    libkrb5-3 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 EXPOSE 80
+EXPOSE 443
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
@@ -32,14 +40,12 @@ RUN dotnet publish "src/RouterProxyManager.csproj" -c Release -o /app/publish
 FROM base AS final
 WORKDIR /app
 
-ARG Certificate__Path
-ENV Certificate__Path=$Certificate__Path
+# Create cert directory
+RUN mkdir -p /app/cert
 
 COPY --from=publish /app/publish .
-COPY --from=build /app/certificate.pfx /app/$Certificate__Path
+COPY --from=build /app/certificate.pfx /app/cert/certificate.pfx
 COPY --from=build /app/certificate.crt /usr/local/share/ca-certificates/onnex.crt
 RUN update-ca-certificates
-
-
 
 ENTRYPOINT ["dotnet", "RouterProxyManager.dll"]

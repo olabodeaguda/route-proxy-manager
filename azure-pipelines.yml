@@ -29,6 +29,8 @@ variables:
 stages:
   - stage: BuildImage
     displayName: "Build and Push Docker Image"
+    variables:
+      - group: api-manager-prod
     jobs:
       - job: Build
         steps:
@@ -40,6 +42,7 @@ stages:
               repository: $(imageName)
               dockerfile: "$(buildDirectory)/dockerfile"
               buildContext: "$(buildDirectory)"
+              arguments: "--build-arg TOKEN_SIGN_KEY_SECRET=$(TOKEN_SIGN_KEY_SECRET)"
               tags: |
                 $(imageTag)
                 $(latestTag)
@@ -110,7 +113,6 @@ stages:
                       export ApplicationInsights__ConnectionString="$(ApplicationInsights__ConnectionString)"
                       export ApplicationInsights__EnableAuthenticationTrackingJavaScript="$(ApplicationInsights__EnableAuthenticationTrackingJavaScript)"
                       export ApplicationInsights__RequestCollectionOptions__TrackExceptions="$(ApplicationInsights__RequestCollectionOptions__TrackExceptions)"
-                      export Certificate__Path="$(Certificate__Path)"
                       export SSOSettings__Issuer="$(SSOSettings__Issuer)"
                       export SSOSettings__Audience="$(SSOSettings__Audience)"
                       export SSOSettings__ClientId="$(SSOSettings__ClientId)"

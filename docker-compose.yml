@@ -12,7 +12,7 @@ services:
       ASPNETCORE_HTTPS_PORT: 443
       ASPNETCORE_HTTP_PORT: 80
       ASPNETCORE_Kestrel__Certificates__Default__Password: ${TOKEN_SIGN_KEY_SECRET}
-      ASPNETCORE_Kestrel__Certificates__Default__Path: ${Certificate__Path}
+      ASPNETCORE_Kestrel__Certificates__Default__Path: /app/cert/certificate.pfx
       TOKEN_SIGN_KEY_SECRET: ${TOKEN_SIGN_KEY_SECRET}
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT}
       BaseUrl: ${BaseUrl}
@@ -21,7 +21,7 @@ services:
       ApplicationInsights__ConnectionString: ${ApplicationInsights__ConnectionString}
       ApplicationInsights__EnableAuthenticationTrackingJavaScript: ${ApplicationInsights__EnableAuthenticationTrackingJavaScript}
       ApplicationInsights__RequestCollectionOptions__TrackExceptions: ${ApplicationInsights__RequestCollectionOptions__TrackExceptions}
-      Certificate__Path: ${Certificate__Path}
+      Certificate__Path: /app/cert/certificate.pfx
       Certificate__Secret: ${TOKEN_SIGN_KEY_SECRET}
       SSOSettings__Issuer: ${SSOSettings__Issuer}
       SSOSettings__Audience: ${SSOSettings__Audience}
@@ -86,18 +86,15 @@ services:
     security_opt:
       - no-new-privileges:true
 
-    # Volumes for logs and certificates persistence
+    # Volumes for logs persistence
     volumes:
       - api-manager-logs:/app/logs
-      - api-manager-certs:/app/certs:ro
 
     networks:
       - onnex-network
 
 volumes:
   api-manager-logs:
-    driver: local
-  api-manager-certs:
     driver: local
 
 networks:
