@@ -10,7 +10,7 @@ variables:
   - name: dockerRegistry
     value: "docker.onnexsoft.com"
   - name: dockerRegistryServiceConnection
-    value: "onnexsoft_registry"
+    value: "onnex_docker_registry"
   - name: imageName
     value: "api-manager"
   - name: dockerComposeFile

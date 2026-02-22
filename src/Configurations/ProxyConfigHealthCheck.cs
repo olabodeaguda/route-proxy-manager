@@ -1,31 +1,59 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RouterProxyManager.Managers;
+using System.Diagnostics;
 
 namespace RouterProxyManager.Configurations
 {
-    public class ProxyConfigHealthCheck(IReverseProxyConfigProviderManager configProviderManager) : IHealthCheck
+    public class ProxyConfigHealthCheck(
+        IReverseProxyConfigProviderManager configProviderManager, 
+        ILogger<ProxyConfigHealthCheck> logger) : IHealthCheck
     {
         public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
         {
+            var stopwatch = Stopwatch.StartNew();
+            logger.LogInformation("Health check started at {Timestamp}", DateTime.UtcNow);
+
             try
             {
+                var dbQueryStart = Stopwatch.StartNew();
                 var (routeConfig, clusterConfig) = await configProviderManager.FetchActiveProxyConfigurationAsync();
+                dbQueryStart.Stop();
+
+                logger.LogInformation(
+                    "Database query completed in {ElapsedMs}ms. Routes: {RouteCount}, Clusters: {ClusterCount}",
+                    dbQueryStart.ElapsedMilliseconds,
+                    routeConfig.Length,
+                    clusterConfig.Length);
                 
+                HealthCheckResult result;
                 if (routeConfig.Length == 0 && clusterConfig.Length == 0)
                 {
-                    return HealthCheckResult.Healthy("No active routes or clusters configured");
+                    result = HealthCheckResult.Healthy("No active routes or clusters configured");
+                    logger.LogWarning("Health check completed with empty database in {TotalMs}ms", stopwatch.ElapsedMilliseconds);
+                }
+                else
+                {
+                    var data = new Dictionary<string, object>
+                    {
+                        { "routeCount", routeConfig.Length },
+                        { "clusterCount", clusterConfig.Length },
+                        { "queryDurationMs", dbQueryStart.ElapsedMilliseconds }
+                    };
+                    result = HealthCheckResult.Healthy("Proxy configuration is healthy", data);
+                    logger.LogInformation("Health check completed successfully in {TotalMs}ms", stopwatch.ElapsedMilliseconds);
                 }
 
-                var data = new Dictionary<string, object>
-                {
-                    { "routeCount", routeConfig.Length },
-                    { "clusterCount", clusterConfig.Length }
-                };
-
-                return HealthCheckResult.Healthy("Proxy configuration is healthy", data);
+                stopwatch.Stop();
+                return result;
             }
             catch (Exception ex)
             {
+                stopwatch.Stop();
+                logger.LogError(ex, 
+                    "Health check failed after {ElapsedMs}ms. Error: {ErrorMessage}", 
+                    stopwatch.ElapsedMilliseconds, 
+                    ex.Message);
+                
                 return HealthCheckResult.Unhealthy("Failed to fetch proxy configuration", ex);
             }
         }
