@@ -21,7 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\RouterProxyManager\RouterProxyManager.csproj" />
+    <ProjectReference Include="..\..\src\RouterProxyManager.csproj" />
   </ItemGroup>
 
 </Project>
