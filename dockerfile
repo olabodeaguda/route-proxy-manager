@@ -23,11 +23,11 @@ WORKDIR /src
 COPY . .
 
 WORKDIR /src
-RUN dotnet restore "src/RouterProxyManager/RouterProxyManager.csproj"
-RUN dotnet build "src/RouterProxyManager/RouterProxyManager.csproj" -c Release -o /app/build
+RUN dotnet restore "src/RouterProxyManager.csproj"
+RUN dotnet build "src/RouterProxyManager.csproj" -c Release -o /app/build
 
 FROM build AS publish
-RUN dotnet publish "src/RouterProxyManager/RouterProxyManager.csproj" -c Release -o /app/publish 
+RUN dotnet publish "src/RouterProxyManager.csproj" -c Release -o /app/publish
 
 FROM base AS final
 WORKDIR /app

@@ -1,202 +1,123 @@
 trigger:
-  - master
+  branches:
+    include:
+      - master
 
 pool:
   vmImage: ubuntu-latest
 
 variables:
-  - group: router-proxy-manager-prod
+  - name: dockerRegistry
+    value: "docker.onnexsoft.com"
+  - name: dockerRegistryServiceConnection
+    value: "onnexsoft_registry"
+  - name: imageName
+    value: "api-manager"
+  - name: dockerComposeFile
+    value: "docker-compose.yml"
+  - name: imageTag
+    value: "$(Build.BuildId)"
+  - name: latestTag
+    value: "latest"
   - name: sshEndpoint
     value: "onnex_test_server"
   - name: buildDirectory
     value: $(Build.SourcesDirectory)
-  - name: deploymentDirectory
-    value: "/usr/applications/router-proxy-manager/api"
-  - name: publishOutput
-    value: "$(Build.ArtifactStagingDirectory)/publish"
+  - name: dockerDeploymentDirectory
+    value: "/var/www/deployments"
 
 stages:
-  - stage: BuildAndTest
-    displayName: "Run Build and unit test"
+  - stage: BuildImage
+    displayName: "Build and Push Docker Image"
     jobs:
       - job: Build
-        displayName: "Build"
         steps:
-          - task: UseDotNet@2
-            inputs:
-              packageType: "sdk"
-              version: "10.x"
-              installationPath: $(Agent.ToolsDirectory)/dotnet
-          - task: DotNetCoreCLI@2
-            displayName: Run Restore
-            inputs:
-              command: "restore"
-              projects: "**/*.csproj"
-          - task: DotNetCoreCLI@2
-            displayName: Run Build
+          - task: Docker@2
+            displayName: "Build Image"
             inputs:
               command: "build"
-              projects: "**/*.csproj"
-              arguments: "--configuration Release"
-          - task: DotNetCoreCLI@2
-            displayName: "Run Tests"
+              containerRegistry: $(dockerRegistryServiceConnection)
+              repository: $(imageName)
+              dockerfile: "$(buildDirectory)/dockerfile"
+              buildContext: "$(buildDirectory)"
+              tags: |
+                $(imageTag)
+                $(latestTag)
+          - task: Docker@2
+            displayName: "Push Image"
             inputs:
-              command: "test"
-              projects: "**/*Tests.csproj"
-  - stage: Publish
-    displayName: "Publish Application"
-    dependsOn: BuildAndTest
+              command: "push"
+              containerRegistry: $(dockerRegistryServiceConnection)
+              repository: $(imageName)
+              tags: |
+                $(imageTag)
+                $(latestTag)
+
+  - stage: DeployProd
+    displayName: "Deploy Prod Container"
+    dependsOn: BuildImage
+    variables:
+      - group: api-manager-prod
     jobs:
-      - job: Publish
-        steps:
-          - task: UseDotNet@2
-            inputs:
-              packageType: "sdk"
-              version: "10.x"
-              installationPath: $(Agent.ToolsDirectory)/dotnet
-          - task: DotNetCoreCLI@2
-            displayName: "Publish Application"
-            inputs:
-              command: "publish"
-              projects: "src/**/*.csproj"
-              arguments: "--configuration Release --output $(publishOutput)"
-              publishWebProjects: false
-              zipAfterPublish: false
-          - task: PublishPipelineArtifact@1
-            displayName: "Publish Artifacts"
-            inputs:
-              targetPath: "$(publishOutput)"
-              artifact: "published-app"
-              publishLocation: "pipeline"
-  - stage: Deploy
-    displayName: "Deploy to Server via SSH"
-    dependsOn: Publish
-    jobs:
-      - deployment: Deploy
-        displayName: "Deploy Application"
-        environment: prod
+      - deployment: DeployProd
+        displayName: "Deploy to Prod"
+        environment: "prod"
         strategy:
           runOnce:
             deploy:
               steps:
-                - task: DownloadPipelineArtifact@2
-                  displayName: "Download Published Application"
-                  inputs:
-                    artifact: "published-app"
-                    path: "$(Pipeline.Workspace)/published-app"
-                
-                - task: FileTransform@1
-                  displayName: "Transform appsettings.json with Pipeline Variables"
-                  inputs:
-                    folderPath: "$(Pipeline.Workspace)/published-app"
-                    fileType: "json"
-                    targetFiles: "**/appsettings.json"
-                
+                - checkout: self
+
                 - task: SSH@0
-                  displayName: "Create Deployment Directory on Server"
+                  displayName: "Create Directory on Server"
                   inputs:
                     sshEndpoint: "$(sshEndpoint)"
                     runOptions: "inline"
-                    inline: |
-                      mkdir -p $(deploymentDirectory)
-                      chmod -R 755 $(deploymentDirectory)
-                      ls -la $(deploymentDirectory)
+                    inline: "mkdir -p $(dockerDeploymentDirectory)/$(imageName)"
                     readyTimeout: "20000"
-                    failOnStdErr: false
-                
-                - task: ArchiveFiles@2
-                  displayName: "Archive Published Files"
-                  inputs:
-                    rootFolderOrFile: "$(Pipeline.Workspace)/published-app"
-                    includeRootFolder: false
-                    archiveType: "tar"
-                    tarCompression: "gz"
-                    archiveFile: "$(Build.ArtifactStagingDirectory)/app.tar.gz"
-                
+
                 - task: CopyFilesOverSSH@0
-                  displayName: "Copy Archive to Server"
+                  displayName: "Copy Compose File to Server"
                   inputs:
                     sshEndpoint: $(sshEndpoint)
-                    sourceFolder: "$(Build.ArtifactStagingDirectory)"
-                    contents: "app.tar.gz"
-                    targetFolder: "/tmp"
+                    sourceFolder: $(Build.SourcesDirectory)
+                    contents: "$(dockerComposeFile)"
+                    targetFolder: $(dockerDeploymentDirectory)/$(imageName)
                     cleanTargetFolder: false
-                    overwrite: true
-                
+
                 - task: SSH@0
-                  displayName: "Extract and Deploy Application"
+                  displayName: "Deploy Prod Service"
                   inputs:
                     sshEndpoint: "$(sshEndpoint)"
                     runOptions: "inline"
                     failOnStdErr: false
-                    readyTimeout: "20000"
                     inline: |
-                      cd $(deploymentDirectory)
-                      echo "Creating temporary extraction directory..."
-                      mkdir -p /tmp/app_extracted
-                      
-                      echo "Extracting archive..."
-                      tar -xzf /tmp/app.tar.gz -C /tmp/app_extracted
-                      rm -f /tmp/app.tar.gz
-                      
-                      echo "Checking extracted contents..."
-                      ls -la /tmp/app_extracted
-                      
-                      # Check if a nested subfolder was created
-                      SUBFOLDER_COUNT=$(find /tmp/app_extracted -mindepth 1 -maxdepth 1 -type d | wc -l)
-                      if [ "$SUBFOLDER_COUNT" -eq 1 ]; then
-                        SUBFOLDER=$(find /tmp/app_extracted -mindepth 1 -maxdepth 1 -type d)
-                        echo "Nested directory detected: $SUBFOLDER"
-                        SOURCE_DIR="$SUBFOLDER"
-                      else
-                        echo "Using extracted contents directly..."
-                        SOURCE_DIR="/tmp/app_extracted"
+                      set -e
+                      cd $(dockerDeploymentDirectory)/$(imageName)
+
+                      if [ ! -f "$(dockerComposeFile)" ]; then
+                        echo "ERROR: $(dockerComposeFile) not found in deployment directory"
+                        ls -la
+                        exit 1
                       fi
-                      
-                      echo "Cleaning deployment directory..."
-                      # Remove old files but keep the directory
-                      find $(deploymentDirectory) -mindepth 1 -delete
-                      
-                      echo "Copying new files to deployment directory..."
-                      cp -rf "$SOURCE_DIR"/. $(deploymentDirectory)/
-                      
-                      echo "Cleaning up temporary files..."
-                      rm -rf /tmp/app_extracted
-                      
-                      echo "Final directory structure:"
-                      ls -la
-                
-                - task: SSH@0
-                  displayName: "Configure and Start Application"
-                  inputs:
-                    sshEndpoint: "$(sshEndpoint)"
-                    runOptions: "inline"
-                    failOnStdErr: false
+
+                      export IMAGE_TAG="$(imageTag)"
+                      export TOKEN_SIGN_KEY_SECRET="$(TOKEN_SIGN_KEY_SECRET)"
+                      export ASPNETCORE_ENVIRONMENT="$(ASPNETCORE_ENVIRONMENT)"
+                      export BaseUrl="$(BaseUrl)"
+                      export AllowedHosts="$(AllowedHosts)"
+                      export ConnectionStrings__DefaultConnection="$(ConnectionStrings__DefaultConnection)"
+                      export ApplicationInsights__ConnectionString="$(ApplicationInsights__ConnectionString)"
+                      export ApplicationInsights__EnableAuthenticationTrackingJavaScript="$(ApplicationInsights__EnableAuthenticationTrackingJavaScript)"
+                      export ApplicationInsights__RequestCollectionOptions__TrackExceptions="$(ApplicationInsights__RequestCollectionOptions__TrackExceptions)"
+                      export Certificate__Path="$(Certificate__Path)"
+                      export SSOSettings__Issuer="$(SSOSettings__Issuer)"
+                      export SSOSettings__Audience="$(SSOSettings__Audience)"
+                      export SSOSettings__ClientId="$(SSOSettings__ClientId)"
+                      export SSOSettings__ClientSecret="$(SSOSettings__ClientSecret)"
+                      export SSOSettings__Scope="$(SSOSettings__Scope)"
+
+                      docker compose -f $(dockerComposeFile) pull api-manager-prod
+                      docker compose -f $(dockerComposeFile) up -d --remove-orphans api-manager-prod
+                      docker compose -f $(dockerComposeFile) ps
                     readyTimeout: "20000"
-                    inline: |
-                      set -e  # Exit on any error
-                      echo "Starting deployment process..."
-
-                      # Change to the deployment directory
-                      echo "Changing to deployment directory: $(deploymentDirectory)"
-                      cd $(deploymentDirectory) || { echo "Failed to change directory"; exit 1; }
-
-                      echo "Current directory: $(pwd)"
-                      echo "Files in directory:"
-                      ls -la
-
-                      # Set file permissions on directory
-                      echo "Setting permissions on deployment directory..."
-                      chmod -R 755 $(deploymentDirectory)
-
-                      echo "Deployment completed successfully!"
-                      
-                      # Restart the service if using systemd
-                      echo "Restarting service..."
-                      if sudo systemctl restart router-proxy-manager.service; then
-                        echo "Service restarted successfully"
-                        echo "Service status:"
-                        sudo systemctl status router-proxy-manager.service --no-pager
-                      else
-                        echo "Service restart failed or not configured"
-                      fi

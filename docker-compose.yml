@@ -1,9 +1,9 @@
 services:
-  reverse-proxy-service:
-    image: docker.onnexsoft.com/reverse-proxy-service:latest
+  api-manager-prod:
+    image: docker.onnexsoft.com/api-manager:${IMAGE_TAG:-latest}
     restart: "unless-stopped"
-    hostname: reverse-proxy-service
-    container_name: reverse-proxy-service
+    hostname: api-manager-prod
+    container_name: api-manager-prod
     ports:
       - 4028:80
       - 4029:443
