@@ -56,8 +56,16 @@ namespace RouterProxyManager.Configurations
             var connectionString = configuration.GetValue<string>("ConnectionStrings:DefaultConnection")!;
             services.AddDbContextPool<AppDbContext>((optionsBuilder) =>
             {
-                optionsBuilder.UseNpgsql(connectionString)
-                  .EnableDetailedErrors();
+                optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>
+                {
+                    npgsqlOptions.CommandTimeout(30);
+                    npgsqlOptions.EnableRetryOnFailure(
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        errorCodesToAdd: null);
+                })
+                .EnableDetailedErrors()
+                .EnableSensitiveDataLogging(false);
             });
         }
 
@@ -144,20 +152,30 @@ namespace RouterProxyManager.Configurations
                 }
         }
 
-        public static (RouteConfig[] routeConfig, ClusterConfig[] clusterConfig) GetRouteConfig(this IServiceCollection services)
+        public static async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> GetRouteConfigAsync(this IServiceCollection services)
         {
-            var logger = services.BuildServiceProvider().GetRequiredService<ILoggerFactory>().CreateLogger(nameof(GetRouteConfig));
+            var logger = services.BuildServiceProvider().GetRequiredService<ILoggerFactory>().CreateLogger(nameof(GetRouteConfigAsync));
             try
             {
                 var routeService = services.BuildServiceProvider().GetRequiredService<IReverseProxyConfigProviderManager>();
 
-                var routeConfig = routeService.FetchActiveProxyConfigurationAsync().Result;
+                // Add timeout to prevent indefinite hanging
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+                var routeConfig = await routeService.FetchActiveProxyConfigurationAsync().WaitAsync(cts.Token);
 
+                logger.LogInformation("Successfully loaded {RouteCount} routes and {ClusterCount} clusters", 
+                    routeConfig.routeConfig.Length, routeConfig.clusterConfig.Length);
+                
                 return (routeConfig.routeConfig, routeConfig.clusterConfig);
+            }
+            catch (OperationCanceledException)
+            {
+                logger.LogWarning("Timeout loading route configuration. Starting with empty configuration.");
+                return ([], []);
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, $"Error at {nameof(GetRouteConfig)}");
+                logger.LogError(ex, $"Error at {nameof(GetRouteConfigAsync)}. Starting with empty configuration.");
                 return ([], []);
             }
         }

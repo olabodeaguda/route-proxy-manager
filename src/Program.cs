@@ -23,7 +23,7 @@ builder.Services.AddHealthChecks()
 builder.Services.AddOpenApi();
 
 await builder.Services.RunMigrationAsync();
-var routeconfig = builder.Services.GetRouteConfig();
+var routeconfig = await builder.Services.GetRouteConfigAsync();
 
 builder.Services.AddReverseProxy()
     .LoadFromMemory(routeconfig.routeConfig, routeconfig.clusterConfig)
