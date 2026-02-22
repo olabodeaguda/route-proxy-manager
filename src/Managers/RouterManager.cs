@@ -22,7 +22,8 @@ namespace RouterProxyManager.Managers
         IRepository<Cluster> clusterRepository, 
         ILogger<RouterManager> logger,
         ICurrentUserContextService currentUserContextService,
-        IAuditService auditService) : IRouterManager
+        IAuditService auditService,
+        ICustomTelemetryService telemetryService) : IRouterManager
     {
         public async Task<Result<RouteDTO>> ActivateOrDeactivateAsync(long id, bool isActive)
         {
@@ -74,6 +75,10 @@ namespace RouterProxyManager.Managers
             }
             logger.LogInformation("Route with name {routeName} created successfully.", routeName);
             await auditService.LogAsync("Route", result.Id, "Create", null, result.ToModel());
+            
+            // Track telemetry
+            telemetryService.TrackRouteCreated(result.Id, routeName, clusterId.ToString());
+            
             return Result<RouteDTO>.Success(result.ToModel(), "Route created successfully.");
         }
 
@@ -137,6 +142,10 @@ namespace RouterProxyManager.Managers
             }
             logger.LogInformation("Route with route {routeName} updated successfully.", routeName);
             await auditService.LogAsync("Route", id, "Update", oldValue, route.ToModel());
+            
+            // Track telemetry
+            telemetryService.TrackRouteUpdated(id, routeName);
+            
             return Result<RouteDTO>.Success(route.ToModel(), "Route updated successfully.");
         }
     }

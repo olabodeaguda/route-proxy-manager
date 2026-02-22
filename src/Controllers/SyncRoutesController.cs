@@ -8,7 +8,7 @@ namespace RouterProxyManager.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(Policy = Constants.PolicyAdmin)]
-    public class RouteSyncController(IReverseProxyConfigProviderManager  configProviderManager) : ControllerBase
+    public class RouteSyncController(IReverseProxyConfigProviderManager configProviderManager, ILogger<RouteSyncController> logger) : ControllerBase
     {
 
         [HttpPost]
@@ -16,6 +16,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> SyncRoutesAsync()
         {
+            logger.LogInformation("Synchronizing routes configuration");
+            
             var result = await configProviderManager.ReloadProxyConfigurationAsync();
             return result.IsSuccess
                 ? Results.Ok(result)

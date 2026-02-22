@@ -47,6 +47,7 @@ namespace RouterProxyManager.Configurations
             services.AddTransient<ICurrentUserContextService, CurrentUserContextService>();
             services.AddTransient<IReverseProxyConfigProviderManager, ReverseProxyConfigProviderManager>();
             services.AddTransient<IAuditService, AuditService>();
+            services.AddSingleton<ICustomTelemetryService, CustomTelemetryService>();
             services.AddHttpContextAccessor();
         }
 

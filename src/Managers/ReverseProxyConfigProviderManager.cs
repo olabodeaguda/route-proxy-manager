@@ -15,7 +15,8 @@ namespace RouterProxyManager.Managers
     public class ReverseProxyConfigProviderManager(IServiceProvider serviceProvider,
         IRepository<Data.Route> routeRepository,
         ILogger<ReverseProxyConfigProviderManager> logger,
-        IAuditService auditService) : IReverseProxyConfigProviderManager
+        IAuditService auditService,
+        ICustomTelemetryService telemetryService) : IReverseProxyConfigProviderManager
     {
         public async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync()
         {

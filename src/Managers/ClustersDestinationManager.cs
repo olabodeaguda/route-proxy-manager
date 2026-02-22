@@ -17,7 +17,7 @@ namespace RouterProxyManager.Managers
     }
 
     public class ClustersDestinationManager(IRepository<ClusterDestination> _clusterDestinationRepository,
-        IRepository<Cluster> _clusterRepository, ILogger<ClustersDestinationManager> _logger, ICurrentUserContextService _currentUserContextService, IAuditService _auditService) : IClustersDestinationManager
+        IRepository<Cluster> _clusterRepository, ILogger<ClustersDestinationManager> _logger, ICurrentUserContextService _currentUserContextService, IAuditService _auditService, ICustomTelemetryService _telemetryService) : IClustersDestinationManager
     {
         public async Task<Result<ClusterDestinationDTO>> ActivateOrDeactivateAsync(long id, bool isActive)
         {

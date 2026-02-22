@@ -79,6 +79,12 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 var app = builder.Build();
 
+// Add correlation ID tracking
+app.UseMiddleware<CorrelationIdMiddleware>();
+
+// Add request/response logging (before exception handler)
+app.UseMiddleware<RequestResponseLoggingMiddleware>();
+
 if (env == "Development")
 {
     app.MapOpenApi();

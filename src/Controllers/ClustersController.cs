@@ -10,13 +10,15 @@ namespace RouterProxyManager.Controllers
     [Route("api/clusters")]
     [ApiController]
     [Authorize(Policy = Constants.PolicyAdmin)]
-    public class ClustersController(IClustersManager clustersManager) : ControllerBase
+    public class ClustersController(IClustersManager clustersManager, ILogger<ClustersController> logger) : ControllerBase
     {
         [HttpGet("{id:long}")]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<ClusterDTO>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> GetById(long id)
         {
+            logger.LogInformation("Fetching cluster by id: {ClusterId}", id);
+            
             var result = await clustersManager.GetByIdAsync(id);
            
             return result.IsSuccess
@@ -38,6 +40,9 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Create([FromBody] ClusterInput model)
         {
+            logger.LogInformation("Creating cluster: {ClusterName} with load balancing: {LoadBalancingType}", 
+                model.Name, model.LoadBalancingType);
+            
             var result = await clustersManager.CreateAsync(model.Name, model.LoadBalancingType);
             return result.IsSuccess
                 ? Results.Created("", result)
@@ -49,6 +54,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Update(long id, [FromBody] ClusterInput model)
         {
+            logger.LogInformation("Updating cluster: {ClusterId} with name: {ClusterName}", id, model.Name);
+            
             var result = await clustersManager.UpdateAsync(id, model.Name, model.LoadBalancingType);
             return result.IsSuccess
                 ? Results.Ok(result) 

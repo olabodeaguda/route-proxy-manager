@@ -11,13 +11,15 @@ namespace RouterProxyManager.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize(Policy = Constants.PolicyAdmin)]
-    public class RoutersController(IRouterManager routerManager) : ControllerBase
+    public class RoutersController(IRouterManager routerManager, ILogger<RoutersController> logger) : ControllerBase
     {
         [HttpGet("{id:long}")]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<RouteDTO>))]
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> GetById(long id)
         {
+            logger.LogInformation("Fetching route by id: {RouteId}", id);
+            
             if (id < 0)
                 return Results.BadRequest(Result.Fail(ValidationError.Create("Id is required")));
             
@@ -33,6 +35,9 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Filter([FromQuery] RouterFilterInput model)
         {
+            logger.LogInformation("Filtering routes with query: {Query}, Page: {PageNumber}, Size: {PageSize}", 
+                model.Query, model.PageNumber, model.PageSize);
+            
             var result = await routerManager.FilterAsync(model.Query,
                 model.PageNumber,
                 model.PageSize);
@@ -45,6 +50,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Create([FromBody] RouteInput model)
         {
+            logger.LogInformation("Creating route: {RouteName} for cluster: {ClusterId}", model.RouteName, model.ClusterId);
+            
             var result = await routerManager.CreateAsync(model.ClusterId, model.RouteName, model.AuthorizationPolicy, model.CorsPolicy, model.Match, model.PathRemovePrefix);
            
             return result.IsSuccess
@@ -57,6 +64,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Update(long id, [FromBody] RouteInput model)
         {
+            logger.LogInformation("Updating route: {RouteId} with name: {RouteName}", id, model.RouteName);
+            
             if (id < 0)
                 return Results.BadRequest(Result.Fail(ValidationError.Create("Id is required")));
 
@@ -72,6 +81,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Activate(long id)
         {
+            logger.LogInformation("Activating route: {RouteId}", id);
+            
             if (id < 0)
                 return Results.BadRequest(Result.Fail(ValidationError.Create("Id is required")));
 
@@ -86,6 +97,8 @@ namespace RouterProxyManager.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result))]
         public async Task<IResult> Deactivate(long id)
         {
+            logger.LogInformation("Deactivating route: {RouteId}", id);
+            
             if (id < 0)
                 return Results.BadRequest(Result.Fail(ValidationError.Create("Id is required")));
 

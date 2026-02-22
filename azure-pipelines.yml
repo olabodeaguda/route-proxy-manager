@@ -117,7 +117,14 @@ stages:
                       export SSOSettings__ClientSecret="$(SSOSettings__ClientSecret)"
                       export SSOSettings__Scope="$(SSOSettings__Scope)"
 
-                      docker compose -f $(dockerComposeFile) pull api-manager-prod
-                      docker compose -f $(dockerComposeFile) up -d --remove-orphans api-manager-prod
+                      echo "Pulling latest image..."
+                      docker compose -f $(dockerComposeFile) pull api-manager-prod 2>&1
+                      
+                      echo "Starting container..."
+                      docker compose -f $(dockerComposeFile) up -d --remove-orphans api-manager-prod 2>&1
+                      
+                      echo "Container status:"
                       docker compose -f $(dockerComposeFile) ps
+                      
+                      echo "Deployment completed successfully!"
                     readyTimeout: "20000"

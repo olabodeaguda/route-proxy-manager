@@ -19,7 +19,8 @@ namespace RouterProxyManager.Managers
     public class ClustersManager(IRepository<Cluster> _clusterRepository,
         ILogger<ClustersManager> _logger,
         ICurrentUserContextService _currentUserContextService,
-        IAuditService _auditService
+        IAuditService _auditService,
+        ICustomTelemetryService _telemetryService
         ) : IClustersManager
     {
 
