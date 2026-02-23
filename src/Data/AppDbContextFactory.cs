@@ -9,8 +9,8 @@ namespace RouterProxyManager.Data
         {
             var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
             
-            // Use PostgreSQL for design-time migrations.
-            optionsBuilder.UseNpgsql("Host=localhost;Database=design_time_db;Username=postgres;Password=postgres");
+            // Use PostgreSQL for design-time migrations - uses Development database
+            optionsBuilder.UseNpgsql("Host=178.62.66.201;Port=5432;Database=proxymanager;Username=postgres;Password=@Password1234;Pooling=true;Minimum Pool Size=5;Maximum Pool Size=50;SSL Mode=Disable;");
 
             return new AppDbContext(optionsBuilder.Options);
         }

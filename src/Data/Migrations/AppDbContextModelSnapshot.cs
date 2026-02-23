@@ -17,7 +17,7 @@ namespace RouterProxyManager.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.4")
+                .HasAnnotation("ProductVersion", "10.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -316,6 +316,9 @@ namespace RouterProxyManager.Data.Migrations
 
                     b.HasIndex("RouteName")
                         .IsUnique();
+
+                    b.HasIndex("IsActive", "ClusterId")
+                        .HasDatabaseName("IX_Routes_IsActive_ClusterId");
 
                     b.ToTable("Routes");
                 });

@@ -20,17 +20,22 @@ namespace RouterProxyManager.Managers
     {
         public async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync()
         {
-            var routeConfig = await routeRepository.Query(_ => _.Where(x => x.IsActive), "Cluster", "Cluster.Destinations").ToListAsync();
+            // Filter at database level and use AsNoTracking for read-only queries
+            var routes = await routeRepository.Query(
+                _ => _.AsNoTracking().Where(x => x.IsActive && x.ClusterId != null), 
+                "Cluster", "Cluster.Destinations"
+            ).ToListAsync();
 
-            routeConfig = routeConfig.Where(_ => _.Cluster != null).ToList();
-
-            var clusterConfig = routeConfig.Where(_ => _.Cluster != null)
-                .Select(c => c.Cluster!)
-                .Distinct()
+            // Use DistinctBy with key selector for better performance
+            var clusters = routes
+                .Select(r => r.Cluster!)
+                .DistinctBy(c => c.Id)
                 .ToList();
 
-            return ([.. routeConfig.Select(_ => _.ToRoutConfig())],
-                [.. clusterConfig.Select(_ => _.ToClusterConfig())]);
+            return (
+                routes.Select(r => r.ToRoutConfig()).ToArray(),
+                clusters.Select(c => c.ToClusterConfig()).ToArray()
+            );
         }
 
         public async Task<Result> ReloadProxyConfigurationAsync()

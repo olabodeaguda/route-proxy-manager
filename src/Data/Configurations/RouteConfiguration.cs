@@ -36,6 +36,10 @@ namespace RouterProxyManager.Data.Configurations
 
             builder.HasIndex(r => r.RouteName).IsUnique();
             builder.HasIndex(r => r.ClusterId);
+            
+            // Composite index for the common query pattern: active routes with clusters
+            builder.HasIndex(r => new { r.IsActive, r.ClusterId })
+                .HasDatabaseName("IX_Routes_IsActive_ClusterId");
 
              var transformsComparer = new ValueComparer<Dictionary<string, string>>(
                 (left, right) =>
