@@ -20,6 +20,7 @@ public class ReverseProxyConfigProviderManagerTests
     private readonly Mock<IRepository<Route>> _routeRepositoryMock;
     private readonly Mock<ILogger<ReverseProxyConfigProviderManager>> _loggerMock;
     private readonly Mock<IAuditService> _auditServiceMock;
+    private readonly Mock<ICustomTelemetryService> _telemetryServiceMock;
     private readonly InMemoryConfigProvider _inMemoryConfigProvider;
     private readonly ReverseProxyConfigProviderManager _manager;
 
@@ -29,6 +30,7 @@ public class ReverseProxyConfigProviderManagerTests
         _routeRepositoryMock = new Mock<IRepository<Route>>();
         _loggerMock = new Mock<ILogger<ReverseProxyConfigProviderManager>>();
         _auditServiceMock = new Mock<IAuditService>();
+        _telemetryServiceMock = new Mock<ICustomTelemetryService>();
         _inMemoryConfigProvider = new InMemoryConfigProvider([], []);
 
         _serviceProviderMock.Setup(sp => sp.GetService(typeof(InMemoryConfigProvider))).Returns(_inMemoryConfigProvider);
@@ -39,7 +41,8 @@ public class ReverseProxyConfigProviderManagerTests
             _serviceProviderMock.Object,
             _routeRepositoryMock.Object,
             _loggerMock.Object,
-            _auditServiceMock.Object);
+            _auditServiceMock.Object,
+            _telemetryServiceMock.Object);
     }
 
     private void SetupRouteQuery(List<Route> routes)

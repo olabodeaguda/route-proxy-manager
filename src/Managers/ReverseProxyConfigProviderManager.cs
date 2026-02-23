@@ -26,6 +26,9 @@ namespace RouterProxyManager.Managers
                 "Cluster", "Cluster.Destinations"
             ).ToListAsync();
 
+            // Filter out routes with null clusters (handles orphaned foreign keys)
+            routes = routes.Where(r => r.Cluster != null).ToList();
+
             // Use DistinctBy with key selector for better performance
             var clusters = routes
                 .Select(r => r.Cluster!)

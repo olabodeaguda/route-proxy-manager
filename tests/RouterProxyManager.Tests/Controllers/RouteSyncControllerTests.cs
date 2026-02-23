@@ -6,18 +6,21 @@ using RouterProxyManager.Managers;
 using RouterProxyManager.Models;
 using Xunit;
 using FluentAssertions;
+using Microsoft.Extensions.Logging;
 
 namespace RouterProxyManager.Tests.Controllers;
 
 public class RouteSyncControllerTests
 {
     private readonly Mock<IReverseProxyConfigProviderManager> _managerMock;
+    private readonly Mock<ILogger<RouteSyncController>> _loggerMock;
     private readonly RouteSyncController _controller;
 
     public RouteSyncControllerTests()
     {
         _managerMock = new Mock<IReverseProxyConfigProviderManager>();
-        _controller = new RouteSyncController(_managerMock.Object);
+        _loggerMock = new Mock<ILogger<RouteSyncController>>();
+        _controller = new RouteSyncController(_managerMock.Object, _loggerMock.Object);
     }
 
     [Fact]
