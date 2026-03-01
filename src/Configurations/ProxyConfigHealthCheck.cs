@@ -15,8 +15,12 @@ namespace RouterProxyManager.Configurations
 
             try
             {
+                // Add timeout to prevent indefinite hanging (5 seconds)
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                cts.CancelAfter(TimeSpan.FromSeconds(5));
+                
                 var dbQueryStart = Stopwatch.StartNew();
-                var (routeConfig, clusterConfig) = await configProviderManager.FetchActiveProxyConfigurationAsync();
+                var (routeConfig, clusterConfig) = await configProviderManager.FetchActiveProxyConfigurationAsync(cts.Token);
                 dbQueryStart.Stop();
 
                 logger.LogInformation(
@@ -45,6 +49,12 @@ namespace RouterProxyManager.Configurations
 
                 stopwatch.Stop();
                 return result;
+            }
+            catch (OperationCanceledException)
+            {
+                stopwatch.Stop();
+                logger.LogWarning("Health check timed out after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
+                return HealthCheckResult.Degraded("Health check timed out - database may be slow or unreachable");
             }
             catch (Exception ex)
             {

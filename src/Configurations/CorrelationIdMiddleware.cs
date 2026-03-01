@@ -15,16 +15,12 @@ namespace RouterProxyManager.Configurations
         public async Task InvokeAsync(HttpContext context)
         {
             var correlationId = GetOrCreateCorrelationId(context);
-            
-            // Add to response headers for client tracking
-            context.Response.OnStarting(() =>
+
+            // Set immediately; this avoids registering OnStarting on an already-started response.
+            if (!context.Response.HasStarted && !context.Response.Headers.ContainsKey(CorrelationIdHeader))
             {
-                if (!context.Response.Headers.ContainsKey(CorrelationIdHeader))
-                {
-                    context.Response.Headers.Append(CorrelationIdHeader, correlationId);
-                }
-                return Task.CompletedTask;
-            });
+                context.Response.Headers[CorrelationIdHeader] = correlationId;
+            }
 
             // Add to logging scope
             using (_logger.BeginScope(new Dictionary<string, object>

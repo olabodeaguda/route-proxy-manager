@@ -58,10 +58,10 @@ namespace RouterProxyManager.Configurations
             {
                 optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>
                 {
-                    npgsqlOptions.CommandTimeout(30);
+                    npgsqlOptions.CommandTimeout(5); // Reduced from 30 to 5 seconds
                     npgsqlOptions.EnableRetryOnFailure(
-                        maxRetryCount: 3,
-                        maxRetryDelay: TimeSpan.FromSeconds(5),
+                        maxRetryCount: 2, // Reduced from 3 to 2
+                        maxRetryDelay: TimeSpan.FromSeconds(2), // Reduced from 5 to 2 seconds
                         errorCodesToAdd: null);
                 })
                 .EnableDetailedErrors()

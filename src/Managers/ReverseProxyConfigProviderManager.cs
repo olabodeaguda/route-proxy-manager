@@ -9,7 +9,7 @@ namespace RouterProxyManager.Managers
 {
     public interface IReverseProxyConfigProviderManager
     {
-        Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync();
+        Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync(CancellationToken cancellationToken = default);
         Task<Result> ReloadProxyConfigurationAsync();
     }
     public class ReverseProxyConfigProviderManager(IServiceProvider serviceProvider,
@@ -18,13 +18,13 @@ namespace RouterProxyManager.Managers
         IAuditService auditService,
         ICustomTelemetryService telemetryService) : IReverseProxyConfigProviderManager
     {
-        public async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync()
+        public async Task<(RouteConfig[] routeConfig, ClusterConfig[] clusterConfig)> FetchActiveProxyConfigurationAsync(CancellationToken cancellationToken = default)
         {
             // Filter at database level and use AsNoTracking for read-only queries
             var routes = await routeRepository.Query(
                 _ => _.AsNoTracking().Where(x => x.IsActive && x.ClusterId != null), 
                 "Cluster", "Cluster.Destinations"
-            ).ToListAsync();
+            ).ToListAsync(cancellationToken);
 
             // Filter out routes with null clusters (handles orphaned foreign keys)
             routes = routes.Where(r => r.Cluster != null).ToList();

@@ -79,10 +79,20 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler(options =>
+{
+    options.Run(async context =>
+    {
+        var exceptionHandler = app.Services.GetRequiredService<GlobalExceptionHandler>();
+        await exceptionHandler.TryHandleAsync(context, context.Features.Get<IExceptionHandlerFeature>()?.Error!,
+            CancellationToken.None);
+    });
+});
+
 // Add correlation ID tracking
 app.UseMiddleware<CorrelationIdMiddleware>();
 
-// Add request/response logging (before exception handler)
+// Add request/response logging
 app.UseMiddleware<RequestResponseLoggingMiddleware>();
 
 if (env == "Development")
@@ -103,15 +113,6 @@ app.MapHealthChecks("/health");
 app.UseAuthorization();
 
 app.MapControllers();
-app.UseExceptionHandler(options =>
-{
-    options.Run(async context =>
-    {
-        var exceptionHandler = app.Services.GetRequiredService<GlobalExceptionHandler>();
-        await exceptionHandler.TryHandleAsync(context, context.Features.Get<IExceptionHandlerFeature>()?.Error!,
-            CancellationToken.None);
-    });
-});
 
 app.MapReverseProxy(options =>
 {
