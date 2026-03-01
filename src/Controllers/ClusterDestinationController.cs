@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using RouterProxyManager.DTOs;
 using RouterProxyManager.Managers;
 using RouterProxyManager.Models;
@@ -10,7 +9,6 @@ namespace RouterProxyManager.Controllers
     [Tags("Cluster Destinations")]
     [Route("api/clusters")]
     [ApiController]
-    [Authorize(Policy = Constants.PolicyAdmin)]
     public class ClusterDestinationController(IClustersDestinationManager clustersDestinationManager) : ControllerBase
     {
         [HttpGet("{clusterId:long}/destinations")]

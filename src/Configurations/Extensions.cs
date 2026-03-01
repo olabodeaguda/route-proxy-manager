@@ -1,4 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RouterProxyManager.Data;
@@ -71,6 +73,8 @@ namespace RouterProxyManager.Configurations
 
         private static void AddOpenIdConfiguration(this IServiceCollection services, IConfiguration configuration)
         {
+            var configuredScopes = GetConfiguredScopes(configuration);
+
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 .AddJwtBearer(options =>
                 {
@@ -80,9 +84,16 @@ namespace RouterProxyManager.Configurations
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
                         ValidateIssuer = true,
-                        ValidateAudience = false,
+                        ValidateAudience = true,
                         ValidateLifetime = true,
                         ValidIssuer = configuration.GetValue<string>("SSOSettings:Issuer")!,
+                        ValidAudience = configuration.GetValue<string>("SSOSettings:Audience")!,
+                        IssuerSigningKeyResolver = (token, securityToken, kid, parameters) =>
+                        {
+                            // Custom logic to retrieve signing keys, e.g., from the SSO's JWKS endpoint
+                            // This is a placeholder and should be implemented according to your SSO's specifications
+                            return new List<SecurityKey>();
+                        }
                     };
                     options.Events = new JwtBearerEvents
                     {
@@ -126,14 +137,81 @@ namespace RouterProxyManager.Configurations
             services.AddAuthorizationBuilder()
                 .AddPolicy(Constants.PolicyAdmin, policy =>
                 {
-                    policy.RequireAssertion(context =>
-                    {
-                        return context.User.Claims
-                            .Where(claim => claim.Type == Constants.ClaimTypeScope)
-                            .SelectMany(claim => claim.Value.Split(' '))
-                            .Any(scope => scope.Equals(Constants.AdminScope, StringComparison.CurrentCultureIgnoreCase));
-                    });
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireAssertion(context => HasScopeAccess(context, configuredScopes));
                 });
+        }
+
+        private static HashSet<string> GetConfiguredScopes(IConfiguration configuration)
+        {
+            var scopes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            var scopesValue = configuration.GetValue<string>("SSOSettings:Scopes");
+            if (!string.IsNullOrWhiteSpace(scopesValue))
+            {
+                foreach (var scope in scopesValue.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    scopes.Add(scope);
+                }
+            }
+
+            var scopeValue = configuration.GetValue<string>("SSOSettings:Scope");
+            if (!string.IsNullOrWhiteSpace(scopeValue))
+            {
+                foreach (var scope in scopeValue.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    scopes.Add(scope);
+                }
+            }
+
+            return scopes;
+        }
+
+        private static bool HasScopeAccess(AuthorizationHandlerContext context, HashSet<string> configuredScopes)
+        {
+            var tokenScopes = context.User.Claims
+                .Where(claim => claim.Type == Constants.ClaimTypeScope)
+                .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            if (tokenScopes.Count == 0 || configuredScopes.Count == 0)
+            {
+                return false;
+            }
+
+            if (!tokenScopes.Overlaps(configuredScopes))
+            {
+                return false;
+            }
+
+            var method = GetRequestMethod(context.Resource);
+            if (string.IsNullOrWhiteSpace(method))
+            {
+                return false;
+            }
+
+            if (HttpMethods.IsOptions(method))
+            {
+                // Allow preflight requests to pass.
+                return true;
+            }
+
+            if (HttpMethods.IsGet(method) || HttpMethods.IsHead(method))
+            {
+                return true;
+            }
+
+            return tokenScopes.Contains(Constants.FullAccessScope);
+        }
+
+        private static string? GetRequestMethod(object? resource)
+        {
+            return resource switch
+            {
+                HttpContext httpContext => httpContext.Request.Method,
+                AuthorizationFilterContext filterContext => filterContext.HttpContext.Request.Method,
+                _ => null
+            };
         }
 
 

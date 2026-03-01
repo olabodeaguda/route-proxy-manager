@@ -28,6 +28,7 @@ services:
       SSOSettings__ClientId: ${SSOSettings__ClientId}
       SSOSettings__ClientSecret: ${SSOSettings__ClientSecret}
       SSOSettings__Scope: ${SSOSettings__Scope}
+      SSOSettings__Scopes: ${SSOSettings__Scopes}
       # Performance and connection settings
       DOTNET_gcServer: "1"
       DOTNET_SYSTEM_NET_SOCKETS_INLINE_COMPLETIONS: "1"

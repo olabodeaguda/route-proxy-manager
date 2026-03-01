@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using RouterProxyManager.Managers;
 using RouterProxyManager.Models;
 
@@ -7,7 +6,6 @@ namespace RouterProxyManager.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = Constants.PolicyAdmin)]
     public class RouteSyncController(IReverseProxyConfigProviderManager configProviderManager, ILogger<RouteSyncController> logger) : ControllerBase
     {
 

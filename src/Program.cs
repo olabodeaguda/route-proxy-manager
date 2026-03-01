@@ -110,9 +110,10 @@ app.UseCors("CorsPolicy");
 
 app.MapHealthChecks("/health");
 
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
+app.MapControllers().RequireAuthorization(Constants.PolicyAdmin);
 
 app.MapReverseProxy(options =>
 {

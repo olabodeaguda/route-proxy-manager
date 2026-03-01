@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RouterProxyManager.DTOs;
 using RouterProxyManager.Managers;
@@ -9,7 +8,6 @@ namespace RouterProxyManager.Controllers
 {
     [Route("api/health-checks")]
     [ApiController]
-    [Authorize(Policy = Constants.PolicyAdmin)]
     public class HealthCheckController : ControllerBase
     {
         private readonly IHealthCheckManager _healthCheckManager;

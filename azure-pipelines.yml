@@ -118,6 +118,7 @@ stages:
                       export SSOSettings__ClientId="$(SSOSettings__ClientId)"
                       export SSOSettings__ClientSecret="$(SSOSettings__ClientSecret)"
                       export SSOSettings__Scope="$(SSOSettings__Scope)"
+                      export SSOSettings__Scopes="$(SSOSettings__Scopes)"
 
                       echo "Pulling latest image..."
                       docker compose -f $(dockerComposeFile) pull api-manager-prod 2>&1

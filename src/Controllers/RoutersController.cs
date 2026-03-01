@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using RouterProxyManager.DTOs;
 using RouterProxyManager.Exceptions;
 using RouterProxyManager.Managers;
@@ -10,7 +9,6 @@ namespace RouterProxyManager.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize(Policy = Constants.PolicyAdmin)]
     public class RoutersController(IRouterManager routerManager, ILogger<RoutersController> logger) : ControllerBase
     {
         [HttpGet("{id:long}")]
