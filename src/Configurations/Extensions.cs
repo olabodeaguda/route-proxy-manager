@@ -87,13 +87,7 @@ namespace RouterProxyManager.Configurations
                         ValidateAudience = true,
                         ValidateLifetime = true,
                         ValidIssuer = configuration.GetValue<string>("SSOSettings:Issuer")!,
-                        ValidAudience = configuration.GetValue<string>("SSOSettings:Audience")!,
-                        IssuerSigningKeyResolver = (token, securityToken, kid, parameters) =>
-                        {
-                            // Custom logic to retrieve signing keys, e.g., from the SSO's JWKS endpoint
-                            // This is a placeholder and should be implemented according to your SSO's specifications
-                            return new List<SecurityKey>();
-                        }
+                        ValidAudience = configuration.GetValue<string>("SSOSettings:Audience")
                     };
                     options.Events = new JwtBearerEvents
                     {
