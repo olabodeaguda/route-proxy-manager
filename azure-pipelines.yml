@@ -76,8 +76,13 @@ stages:
                   inputs:
                     sshEndpoint: "$(sshEndpoint)"
                     runOptions: "inline"
-                    inline: "mkdir -p $(dockerDeploymentDirectory)/$(imageName)"
+                    inline: |
+                      set -e
+                      sudo mkdir -p $(dockerDeploymentDirectory)/$(imageName)
+                      sudo chown -R $USER:$USER $(dockerDeploymentDirectory)/$(imageName)
+                      echo "Directory created successfully: $(dockerDeploymentDirectory)/$(imageName)"
                     readyTimeout: "20000"
+                    failOnStdErr: false
 
                 - task: CopyFilesOverSSH@0
                   displayName: "Copy Compose File to Server"
