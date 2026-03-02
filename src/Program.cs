@@ -3,6 +3,7 @@ using RouterProxyManager.Configurations;
 using System.Text.Json.Serialization;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.ApplicationInsights.Extensibility;
 using RouterProxyManager.Managers;
 using RouterProxyManager.Models;
 using Yarp.ReverseProxy.Configuration;
@@ -16,6 +17,7 @@ var configuration = builder.Configuration
     .Build();
 builder.Services.AddConfiguration(builder.Configuration);
 builder.Services.AddApplicationInsightsTelemetry();
+builder.Services.AddSingleton<ITelemetryInitializer, HttpContextTelemetryInitializer>();
 
 builder.Services.AddHealthChecks()
     .AddCheck<ProxyConfigHealthCheck>("proxy-config");
@@ -94,6 +96,7 @@ app.UseMiddleware<CorrelationIdMiddleware>();
 
 // Add request/response logging
 app.UseMiddleware<RequestResponseLoggingMiddleware>();
+app.UseMiddleware<RequestTelemetryEnrichmentMiddleware>();
 
 if (env == "Development")
 {

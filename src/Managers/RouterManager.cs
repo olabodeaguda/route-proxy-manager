@@ -5,6 +5,7 @@ using RouterProxyManager.DTOs;
 using RouterProxyManager.Exceptions;
 using RouterProxyManager.Models;
 using RouterProxyManager.Services;
+using System.Diagnostics;
 using Route = RouterProxyManager.Data.Route;
 
 namespace RouterProxyManager.Managers
@@ -84,26 +85,58 @@ namespace RouterProxyManager.Managers
 
         public async Task<Pageable<RouteDTO>> FilterAsync(string? filter, int pageNumber, int pageSize)
         {
-            var result = await routeRepository.GetAllAsync(query =>
+            var startedAt = DateTimeOffset.UtcNow;
+            var totalStopwatch = Stopwatch.StartNew();
+            var databaseStopwatch = Stopwatch.StartNew();
+
+            try
             {
-                if (!string.IsNullOrEmpty(filter))
+                var result = await routeRepository.GetAllAsync(query =>
                 {
-                    query = query.Where(x =>
-                        x.RouteName.Contains(filter) ||
-                        x.AuthorizationPolicy.Contains(filter) ||
-                        x.Match!.Contains(filter) ||
-                        x.CorsPolicy.Contains(filter));
+                    if (!string.IsNullOrEmpty(filter))
+                    {
+                        query = query.Where(x =>
+                            x.RouteName.Contains(filter) ||
+                            x.AuthorizationPolicy.Contains(filter) ||
+                            x.Match!.Contains(filter) ||
+                            x.CorsPolicy.Contains(filter));
+                    }
+                    return query.Include(x => x.Cluster);
+                }, pageNumber, pageSize);
 
-                }
-                return query.Include(x => x.Cluster);
-            }, pageNumber, pageSize);
+                databaseStopwatch.Stop();
+                telemetryService.TrackDependency("Database", "Routers.Filter.Query", startedAt, databaseStopwatch.Elapsed, true);
 
-            return Pageable<RouteDTO>.Create(
-                [.. result.Data.Select(x => x.ToModel())],
-                result.TotalItems,
-                pageNumber,
-                pageSize
-            );
+                var mappingStopwatch = Stopwatch.StartNew();
+                var mappedData = result.Data.Select(x => x.ToModel()).ToList();
+                mappingStopwatch.Stop();
+                totalStopwatch.Stop();
+
+                var metricProperties = new Dictionary<string, string>
+                {
+                    ["PageNumber"] = pageNumber.ToString(),
+                    ["PageSize"] = pageSize.ToString(),
+                    ["HasQuery"] = (!string.IsNullOrWhiteSpace(filter)).ToString()
+                };
+
+                telemetryService.TrackMetric("Routers.Filter.TotalDurationMs", totalStopwatch.Elapsed.TotalMilliseconds, metricProperties);
+                telemetryService.TrackMetric("Routers.Filter.DatabaseDurationMs", databaseStopwatch.Elapsed.TotalMilliseconds, metricProperties);
+                telemetryService.TrackMetric("Routers.Filter.MappingDurationMs", mappingStopwatch.Elapsed.TotalMilliseconds, metricProperties);
+
+                return Pageable<RouteDTO>.Create(
+                    mappedData,
+                    result.TotalItems,
+                    pageNumber,
+                    pageSize
+                );
+            }
+            catch
+            {
+                databaseStopwatch.Stop();
+                totalStopwatch.Stop();
+                telemetryService.TrackDependency("Database", "Routers.Filter.Query", startedAt, databaseStopwatch.Elapsed, false);
+                throw;
+            }
         }
 
         public async Task<Result<RouteDTO>> GetByIdAsync(long id)
