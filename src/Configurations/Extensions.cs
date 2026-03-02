@@ -15,6 +15,8 @@ namespace RouterProxyManager.Configurations
 {
     public static class Extensions
     {
+        private const string AuthenticationFailedItemKey = "AuthenticationFailed";
+
         public static void AddConfiguration(this IServiceCollection services, IConfiguration configuration)
         {
             services.AppDatabaseConfiguration(configuration);
@@ -93,13 +95,9 @@ namespace RouterProxyManager.Configurations
                     {
                         OnAuthenticationFailed = context =>
                         {
-                            if (!context.Response.HasStarted)
-                            {
-                                context.Response.StatusCode = 401;
-                                context.Response.ContentType = "application/json";
-                                var errorResponse = Result.Fail(AuthorizationError.AuthenticationFailed);
-                                return context.Response.WriteAsJsonAsync(errorResponse);
-                            }
+                            // Let OnChallenge produce the final 401 payload once.
+                            context.NoResult();
+                            context.HttpContext.Items[AuthenticationFailedItemKey] = true;
                             return Task.CompletedTask;
                         },
                         OnChallenge = context =>
@@ -109,7 +107,10 @@ namespace RouterProxyManager.Configurations
                                 context.HandleResponse();
                                 context.Response.StatusCode = 401;
                                 context.Response.ContentType = "application/json";
-                                var errorResponse = Result.Fail(AuthorizationError.AuthenticationRequired);
+                                var isAuthenticationFailed = context.HttpContext.Items.ContainsKey(AuthenticationFailedItemKey);
+                                var errorResponse = isAuthenticationFailed
+                                    ? Result.Fail(AuthorizationError.AuthenticationFailed)
+                                    : Result.Fail(AuthorizationError.AuthenticationRequired);
                                 return context.Response.WriteAsJsonAsync(errorResponse);
                             }
                             return Task.CompletedTask;
