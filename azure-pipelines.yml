@@ -16,7 +16,7 @@ variables:
   - name: dockerComposeFile
     value: "docker-compose.yml"
   - name: imageTag
-    value: "$(Build.BuildId)"
+    value: "$(Build.BuildNumber)"
   - name: latestTag
     value: "latest"
   - name: sshEndpoint
