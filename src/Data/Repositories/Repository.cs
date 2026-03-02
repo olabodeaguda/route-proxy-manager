@@ -170,11 +170,55 @@ namespace RouterProxyManager.Data.Repositories
             }
 
             int totalCount = await query.CountAsync();
+            query = ApplyDefaultOrderingForPaging(query);
 
             int skip = (pageNumber - 1) * pageSize;
             var items = await query.Skip(skip).Take(pageSize).ToListAsync();
 
             return new Pageable<T>(items, totalCount, pageNumber, pageSize);
+        }
+
+        private IQueryable<T> ApplyDefaultOrderingForPaging(IQueryable<T> query)
+        {
+            if (HasExplicitOrdering(query.Expression))
+            {
+                return query;
+            }
+
+            var idPropertyType = _context.Model.FindEntityType(typeof(T))?.FindProperty("Id")?.ClrType;
+            if (idPropertyType == typeof(long) || idPropertyType == typeof(long?))
+            {
+                return query.OrderBy(entity => EF.Property<long>(entity, "Id"));
+            }
+
+            return query;
+        }
+
+        private static bool HasExplicitOrdering(Expression expression)
+        {
+            if (expression is not MethodCallExpression methodCallExpression)
+            {
+                return false;
+            }
+
+            if (methodCallExpression.Method.DeclaringType == typeof(Queryable))
+            {
+                var methodName = methodCallExpression.Method.Name;
+                if (methodName is "OrderBy" or "OrderByDescending" or "ThenBy" or "ThenByDescending")
+                {
+                    return true;
+                }
+            }
+
+            foreach (var argument in methodCallExpression.Arguments)
+            {
+                if (HasExplicitOrdering(argument))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public async Task<IEnumerable<T>> GetAllAsync(Func<IQueryable<T>, IQueryable<T>>? filter = null)
