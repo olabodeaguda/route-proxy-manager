@@ -85,6 +85,10 @@ namespace RouterProxyManager.Configurations
             if (!request.ContentLength.HasValue || request.ContentLength == 0)
                 return string.Empty;
 
+            // Skip reading body for large requests (> 10KB) to improve performance
+            if (request.ContentLength > 10240)
+                return $"[Body too large: {request.ContentLength} bytes]";
+
             request.EnableBuffering();
             var buffer = new byte[Convert.ToInt32(request.ContentLength)];
             await request.Body.ReadAsync(buffer.AsMemory(0, buffer.Length));
@@ -96,6 +100,14 @@ namespace RouterProxyManager.Configurations
         private static async Task<string> GetResponseBody(HttpResponse response)
         {
             response.Body.Seek(0, SeekOrigin.Begin);
+            
+            // Skip reading response for large responses (> 10KB)
+            if (response.Body.Length > 10240)
+            {
+                response.Body.Seek(0, SeekOrigin.Begin);
+                return $"[Response too large: {response.Body.Length} bytes]";
+            }
+            
             var text = await new StreamReader(response.Body).ReadToEndAsync();
             response.Body.Seek(0, SeekOrigin.Begin);
             return text;

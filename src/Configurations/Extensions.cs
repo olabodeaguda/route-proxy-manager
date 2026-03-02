@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using RouterProxyManager.Data;
 using RouterProxyManager.Data.Repositories;
 using RouterProxyManager.Exceptions;
@@ -58,19 +59,32 @@ namespace RouterProxyManager.Configurations
         private static void AppDatabaseConfiguration(this IServiceCollection services, IConfiguration configuration)
         {
             var connectionString = configuration.GetValue<string>("ConnectionStrings:DefaultConnection")!;
+            
+            // Add connection pooling settings if not already in connection string
+            var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString)
+            {
+                Pooling = true,
+                MinPoolSize = 5,
+                MaxPoolSize = 100,
+                ConnectionLifetime = 300, // 5 minutes
+                ConnectionIdleLifetime = 60, // 1 minute
+                Timeout = 30, // Connection timeout
+                CommandTimeout = 60 // Command timeout
+            };
+            
             services.AddDbContextPool<AppDbContext>((optionsBuilder) =>
             {
-                optionsBuilder.UseNpgsql(connectionString, npgsqlOptions =>
+                optionsBuilder.UseNpgsql(builder.ConnectionString, npgsqlOptions =>
                 {
-                    npgsqlOptions.CommandTimeout(5); // Reduced from 30 to 5 seconds
+                    npgsqlOptions.CommandTimeout(60); // Increased to 60 seconds for complex queries
                     npgsqlOptions.EnableRetryOnFailure(
-                        maxRetryCount: 2, // Reduced from 3 to 2
-                        maxRetryDelay: TimeSpan.FromSeconds(2), // Reduced from 5 to 2 seconds
+                        maxRetryCount: 3,
+                        maxRetryDelay: TimeSpan.FromSeconds(5),
                         errorCodesToAdd: null);
                 })
                 .EnableDetailedErrors()
                 .EnableSensitiveDataLogging(false);
-            });
+            }, poolSize: 128); // Explicit pool size
         }
 
         private static void AddOpenIdConfiguration(this IServiceCollection services, IConfiguration configuration)
