@@ -15,12 +15,14 @@ namespace RouterProxyManager.Configurations
 
             try
             {
-                // Add timeout to prevent indefinite hanging (5 seconds)
+                // Enforce a hard timeout so upstream gateways don't wait for stalled DB calls.
                 using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 cts.CancelAfter(TimeSpan.FromSeconds(5));
                 
                 var dbQueryStart = Stopwatch.StartNew();
-                var (routeConfig, clusterConfig) = await configProviderManager.FetchActiveProxyConfigurationAsync(cts.Token);
+                var (routeConfig, clusterConfig) = await configProviderManager
+                    .FetchActiveProxyConfigurationAsync(cts.Token)
+                    .WaitAsync(TimeSpan.FromSeconds(5), cancellationToken);
                 dbQueryStart.Stop();
 
                 logger.LogInformation(
@@ -33,7 +35,7 @@ namespace RouterProxyManager.Configurations
                 if (routeConfig.Length == 0 && clusterConfig.Length == 0)
                 {
                     result = HealthCheckResult.Healthy("No active routes or clusters configured");
-                    logger.LogWarning("Health check completed with empty database in {TotalMs}ms", stopwatch.ElapsedMilliseconds);
+                    logger.LogInformation("Health check completed with empty database in {TotalMs}ms", stopwatch.ElapsedMilliseconds);
                 }
                 else
                 {
@@ -49,6 +51,12 @@ namespace RouterProxyManager.Configurations
 
                 stopwatch.Stop();
                 return result;
+            }
+            catch (TimeoutException)
+            {
+                stopwatch.Stop();
+                logger.LogWarning("Health check hard-timeout exceeded after {ElapsedMs}ms", stopwatch.ElapsedMilliseconds);
+                return HealthCheckResult.Degraded("Health check hard-timeout exceeded");
             }
             catch (OperationCanceledException)
             {
